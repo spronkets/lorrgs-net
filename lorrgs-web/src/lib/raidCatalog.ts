@@ -5,6 +5,7 @@ import type { RaidEdition } from './models/RaidEdition';
 import type { RaidBossOption } from './models/RaidBossOption';
 import type { WowClassLike } from './models/WowClassLike';
 import type { WowSpecLike } from './models/WowSpecLike';
+import { assetUrl } from './assetUrl';
 
 // Edition metadata (order, display names, slugs, classes, difficulties) comes from the
 // backend raid catalog. A "version" is an edition's display name, which is also the value
@@ -12,7 +13,7 @@ import type { WowSpecLike } from './models/WowSpecLike';
 
 export type DifficultyOption = { value: number; label: string };
 
-const EDITION_ICON_BASE = '/images/wow/editions/';
+const EDITION_ICON_BASE = assetUrl('images/wow/editions/');
 const FALLBACK_EDITION_ICON = `${EDITION_ICON_BASE}classic.png`;
 
 export function getEditions(catalog: RaidCatalog | null | undefined): RaidEdition[] {

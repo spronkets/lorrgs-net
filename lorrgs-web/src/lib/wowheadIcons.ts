@@ -1,4 +1,6 @@
-const WOWHEAD_ICON_BASE = '/images/wow';
+import { assetUrl } from './assetUrl';
+
+const WOWHEAD_ICON_BASE = assetUrl('images/wow');
 
 function normalizeIconName(iconName: string): string {
   return iconName.replace(/^\/+/, '').replace(/\.[^.]+$/, '');

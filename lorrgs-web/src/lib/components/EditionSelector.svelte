@@ -1,145 +1,80 @@
 <script lang="ts">
-  export let versions: string[] = [];
-  export let selectedVersion = '';
-  export let disabledVersions: string[] = [];
-  export let getVersionIconUrl: (_version: string) => string;
-  export let variant: 'cards' | 'select' = 'cards';
-  export let placeholder = '— choose an edition —';
+  import { getEditionIconUrl, getEditionOptions } from '../raidCatalog';
+  import type { RaidCatalog } from '../models/RaidCatalog';
 
+  /**
+   * The edition picker used on every page: heading and one card per catalog edition, in catalog
+   * order, with the edition's icon. Pages only pass the catalog, the selection and a callback.
+   */
+  export let raidCatalog: RaidCatalog | null | undefined = undefined;
+  export let selectedVersion = '';
   export let onselect: ((_version: string) => void) | undefined = undefined;
 
+  $: versions = getEditionOptions(raidCatalog);
+
   function onSelect(version: string) {
-    if (!version || selectedVersion === version || disabledVersions.includes(version)) return;
+    if (!version || selectedVersion === version) return;
     onselect?.(version);
   }
 </script>
 
-{#if variant === 'select'}
-  <div class="edition-select-wrap" aria-label="Edition selection">
-    <select
-      class="edition-select"
-      value={'' + selectedVersion}
-      onchange={(event) => onSelect((event.currentTarget as HTMLSelectElement).value)}
-    >
-      <option value="">{placeholder}</option>
-      {#each versions as version (version)}
-        <option value={'' + version} disabled={disabledVersions.includes(version)}>
-          {version}
-        </option>
-      {/each}
-    </select>
-  </div>
-{:else}
-  <div class="icon-strip" aria-label="Edition selection">
+<section class="edition-selection" aria-label="Edition selection">
+  <h3 class="edition-label">Edition</h3>
+  <div class="icon-strip">
     {#each versions as version (version)}
       <button
         class={[
           'button',
           [
             'edition-selector-button',
-            `icon-card`,
-            {
-              'version-card': true,
-              active: selectedVersion === version,
-              disabled: disabledVersions.includes(version)
-            }
+            'icon-card',
+            { 'version-card': true, active: selectedVersion === version }
           ]
         ]}
         data-tone="unstyled"
         data-outline="false"
         data-size="medium"
-        disabled={disabledVersions.includes(version)}
+        aria-pressed={selectedVersion === version}
         onclick={() => onSelect(version)}
         title={version}
         type="button"
       >
         <span class="banner-frame">
           <span class="banner-image-stack">
-            <img
-              src={getVersionIconUrl(version)}
-              alt=""
-              aria-hidden="true"
-              class="selector-icon banner-underlay"
-            />
-            <img
-              src={getVersionIconUrl(version)}
-              alt={version}
-              class="selector-icon banner banner-base"
-            />
+            <span class="logo-box">
+              <img
+                src={getEditionIconUrl(raidCatalog, version)}
+                alt=""
+                aria-hidden="true"
+                class="selector-icon banner-underlay"
+              />
+              <img
+                src={getEditionIconUrl(raidCatalog, version)}
+                alt={version}
+                class="selector-icon banner banner-base"
+              />
+            </span>
           </span>
         </span>
       </button>
     {/each}
   </div>
-{/if}
+</section>
 
 <style lang="scss">
   @use '../styles/selection-tokens' as selectionTokens;
 
-  .edition-select-wrap,
-  .icon-strip {
+  .edition-selection {
     @include selectionTokens.apply-selection-tokens;
+
+    display: grid;
+    gap: var(--space-3, 0.62rem);
   }
 
-  .edition-select-wrap {
-    width: 100%;
-  }
+  .edition-label {
+    @include selectionTokens.selection-label;
 
-  .edition-select {
-    appearance: none;
-    -webkit-appearance: none;
-    width: 100%;
-    min-width: 0;
-    padding: var(--select-padding-y, 0.52rem) var(--select-padding-x, 0.62rem);
-    padding-right: var(--select-padding-right, 2.1rem);
-    background: var(--select-bg);
-    background-image: var(--select-chevron-icon);
-    background-repeat: no-repeat;
-    background-position: right var(--select-chevron-offset, 0.72rem) center;
-    background-size: var(--select-chevron-size, 0.72rem);
-    border: 1px solid var(--select-border);
-    color: var(--select-text);
-    border-radius: var(--radius-md, 0.58rem);
-    font-size: var(--control-font-size, 0.95rem);
-    transition:
-      border-color var(--transition-fast, 0.15s),
-      box-shadow var(--transition-fast, 0.15s),
-      background-color var(--transition-fast, 0.15s),
-      color var(--transition-fast, 0.15s);
-  }
-
-  .edition-select:hover {
-    border-color: var(--select-hover-border);
-    background-color: var(--select-hover-bg);
-    box-shadow: var(--select-hover-ring);
-  }
-
-  .edition-select:focus {
-    outline: none;
-    border-color: var(--select-focus-border);
-    box-shadow: var(--select-focus-ring);
-    background-color: var(--select-hover-bg);
-  }
-
-  option {
-    background: #ffffff;
-    color: var(--select-text);
-    padding: 0.5rem;
-  }
-
-  option:checked {
-    background: #d5e8f8;
-    color: #15334f;
-  }
-
-  :global(.theme-dark) option {
-    background: #13283d;
-    color: #d5e8f8;
-  }
-
-  :global(.theme-dark) option:checked {
-    background: #1f3f5f;
-    color: #eef8ff;
+    margin: 0;
   }
 
   .icon-strip {
@@ -171,17 +106,32 @@
     transition: none;
   }
 
-  .selector-icon {
+  /*
+   * Logo layout: a 4:3 card with the same inset on every side (percentage padding is relative to the
+   * width), and each logo fitted and centred inside it. The logo files are trimmed to their artwork,
+   * so fitting the file centres the artwork itself.
+   */
+  .banner-image-stack {
+    display: block;
+    box-sizing: border-box;
+    aspect-ratio: 4 / 3;
+    padding: 10%;
+  }
+
+  .logo-box {
+    position: relative;
     display: block;
     width: 100%;
     height: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: contain;
   }
 
-  .banner-image-stack {
-    position: relative;
+  .selector-icon {
+    position: absolute;
+    inset: 0;
     display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
 
   .banner-frame {
@@ -201,13 +151,10 @@
   }
 
   .selector-icon.banner-base {
-    position: relative;
     z-index: 1;
   }
 
   .selector-icon.banner-underlay {
-    position: absolute;
-    inset: 0;
     pointer-events: none;
     filter: brightness(0) invert(0.35) blur(0.6px);
     transform: scale(1.025);
@@ -221,11 +168,6 @@
     border-color: var(--select-hover-border);
     box-shadow: var(--select-hover-ring);
     background: var(--select-hover-bg);
-  }
-
-  :global(.icon-card.version-card.edition-selector-button:disabled) {
-    cursor: not-allowed;
-    opacity: 0.55;
   }
 
   :global(.icon-card.version-card.edition-selector-button:not(.active):hover)

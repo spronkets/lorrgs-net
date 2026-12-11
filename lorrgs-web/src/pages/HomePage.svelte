@@ -22,7 +22,6 @@
     getAvailableSpecsForVersion,
     getDefaultDifficultyId,
     getDifficultyOptions,
-    getEditionIconUrl,
     getEditionOptions,
     groupRaidsByPhase,
     getRaidBossOptions,
@@ -160,9 +159,6 @@
   }
 
   $: versions = getEditionOptions(raidCatalog);
-  function getVersionIconUrl(version: string) {
-    return getEditionIconUrl(raidCatalog, version);
-  }
 
   $: raids = getRaidsForEdition(raidCatalog, selectedVersion);
   $: if ((!selectedVersion || !versions.includes(selectedVersion)) && versions.length) {
@@ -467,10 +463,9 @@
   {#if linkedReportError}
     <Alert variant="error">{linkedReportError}</Alert>
   {/if}
-  <section class="edition-filter" aria-label="Edition selection">
-    <h3 class="edition-label">Edition</h3>
-    <EditionSelector {versions} {selectedVersion} {getVersionIconUrl} onselect={selectVersion} />
-  </section>
+  <div class="edition-filter">
+    <EditionSelector {raidCatalog} {selectedVersion} onselect={selectVersion} />
+  </div>
   <section class="spec-filters" aria-label="Specialization selection">
     <SpecSelector
       label="Specialization"
@@ -536,15 +531,7 @@
   }
 
   .edition-filter {
-    display: grid;
-    gap: var(--space-3);
-    margin-bottom: var(--space-5);
-  }
-
-  .edition-label {
-    @include selectionTokens.selection-label;
-
-    margin: 0;
+    margin-bottom: 1rem;
   }
 
   .spec-filters {

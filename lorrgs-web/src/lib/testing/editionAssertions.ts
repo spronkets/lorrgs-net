@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 import type { RaidEdition } from '../models/RaidEdition';
 
 /**
- * Asserts the edition card selector inside `container` lists `expectedOrder`, shows each
+ * Asserts `container` has exactly one shared edition selector, that it lists `expectedOrder`, shows each
  * edition's catalog icon, and marks only `selected` as active.
  */
 export function expectEditionSelector(
@@ -11,7 +11,13 @@ export function expectEditionSelector(
   expectedOrder: string[],
   selected: string
 ) {
-  const strip = container.querySelector('.icon-strip[aria-label="Edition selection"]');
+  // Every page uses the one shared EditionSelector: a single labelled section with its heading.
+  const sections = container.querySelectorAll(
+    'section.edition-selection[aria-label="Edition selection"]'
+  );
+  expect(sections, 'exactly one shared edition selector').toHaveLength(1);
+  expect(sections[0].querySelector('h3.edition-label')?.textContent?.trim()).toBe('Edition');
+  const strip = sections[0].querySelector('.icon-strip');
   expect(strip, 'edition selector is rendered').not.toBeNull();
   const buttons = Array.from(strip!.querySelectorAll('button'));
 

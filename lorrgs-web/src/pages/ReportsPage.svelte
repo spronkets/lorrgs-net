@@ -17,7 +17,7 @@
   import EditionSelector from '../lib/components/EditionSelector.svelte';
   import BossSelector from '../lib/components/BossSelector.svelte';
   import CompRankingsResults from '../lib/components/CompRankingsResults.svelte';
-  import { getEditionIconUrl, getEditionOptions, slugifyBossName } from '../lib/raidCatalog';
+  import { slugifyBossName } from '../lib/raidCatalog';
   import { getBossPortraitUrl } from '../lib/bossPortraits';
   import ReportIdentity from '../lib/components/ReportIdentity.svelte';
 
@@ -34,8 +34,6 @@
     raidCatalog?: RaidCatalog;
     oneditionchange?: (_version: string) => void;
   } = $props();
-  const versions = $derived(getEditionOptions(raidCatalog));
-  const getVersionIconUrl = (version: string) => getEditionIconUrl(raidCatalog, version);
   let input = $state('');
   let hydrated = $state(false);
   let loading = $state(false);
@@ -136,10 +134,7 @@
     title="Load Report"
     description="Enter report codes or Warcraft Logs URLs to load every boss pull, full roster, and timeline."
   />
-  <section class="report-edition" aria-label="Edition selection">
-    <h3 class="edition-label">Edition</h3>
-    <EditionSelector {versions} {selectedVersion} {getVersionIconUrl} onselect={oneditionchange} />
-  </section>
+  <EditionSelector {raidCatalog} {selectedVersion} onselect={oneditionchange} />
   <form
     onsubmit={(event) => {
       event.preventDefault();
@@ -251,17 +246,6 @@
 <style lang="scss">
   @use '../lib/styles/selection-tokens' as selectionTokens;
 
-  .report-edition {
-    display: grid;
-    gap: 16px;
-    margin-bottom: 24px;
-  }
-  .edition-label {
-    @include selectionTokens.apply-selection-tokens;
-    @include selectionTokens.selection-label;
-
-    margin: 0;
-  }
   .reports-page {
     display: grid;
     gap: 1rem;

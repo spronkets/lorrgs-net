@@ -1,4 +1,6 @@
-const WOW_ASSET_BASE = '/images/wow';
+import { assetUrl } from './assetUrl';
+
+const WOW_ASSET_BASE = assetUrl('images/wow');
 
 function normalizeSlug(value: string): string {
   return value
