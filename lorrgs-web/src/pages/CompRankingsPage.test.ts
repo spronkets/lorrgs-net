@@ -275,6 +275,38 @@ it('hydrates repeated filters and kill times, then requests the correct edition 
   expect(container.querySelector('.icon-select img')).toBeNull();
 });
 
+it('keeps kill time, region, date and sort filters in the URL when searching', async () => {
+  renderPage(
+    '&killtime_min=2:00&killtime_max=5:00&region=eu&fromDate=2026-10-01&toDate=2026-10-31&sort=date'
+  );
+  await screen.findByText('No inspected kills match these filters on this page.');
+
+  await fireEvent.click(screen.getByRole('button', { name: 'Search compositions' }));
+  await waitFor(() => expect(API.getCompRankings).toHaveBeenCalledTimes(2));
+
+  const params = new URLSearchParams(window.location.search);
+  expect(Object.fromEntries(params)).toMatchObject({
+    killtime_min: '2:00',
+    killtime_max: '5:00',
+    region: 'eu',
+    fromDate: '2026-10-01',
+    toDate: '2026-10-31',
+    sort: 'date'
+  });
+});
+
+it('leaves unset filters out of the URL when searching', async () => {
+  renderPage();
+  await screen.findByText('Roster & cooldown timelines (1 players)');
+
+  await fireEvent.click(screen.getByRole('button', { name: 'Search compositions' }));
+  await waitFor(() => expect(API.getCompRankings).toHaveBeenCalledTimes(2));
+
+  const params = new URLSearchParams(window.location.search);
+  for (const key of ['killtime_min', 'killtime_max', 'region', 'fromDate', 'toDate', 'sort'])
+    expect(params.has(key), key).toBe(false);
+});
+
 it('serializes zero-count comparisons without pagination or upstream refresh controls', async () => {
   renderPage();
   await screen.findByText('Roster & cooldown timelines (1 players)');
