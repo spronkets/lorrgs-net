@@ -53,8 +53,10 @@
       data-size="small"
       type="button"
       disabled={!selectedBoss}
-      onclick={() => onnavigate?.('spec')}>Spec Rankings</button
+      onclick={() => onnavigate?.('spec')}
     >
+      Spec Rankings
+    </button>
     <button
       class={['button', ['landing-page-button']]}
       data-tone="primary"
@@ -62,8 +64,10 @@
       data-size="small"
       type="button"
       disabled={!selectedBoss}
-      onclick={() => onnavigate?.('comp')}>Comp Rankings</button
+      onclick={() => onnavigate?.('comp')}
     >
+      Comp Rankings
+    </button>
   </div>
   <section class="about" aria-labelledby="about-heading">
     <h2 id="about-heading">What is this?</h2>

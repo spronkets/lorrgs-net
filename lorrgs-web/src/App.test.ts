@@ -4,14 +4,19 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/sve
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App.svelte';
 import * as API from './lib/api';
-import { getEditionSlug } from './lib/raidCatalog';
-import { getVersionIconUrl } from './lib/selectionIcons';
+import { getEditionIconUrl, getEditionSlug } from './lib/raidCatalog';
+import {
+  CUSTOM_EDITION_ORDER,
+  CUSTOM_EDITIONS,
+  TEST_EDITIONS
+} from './lib/testing/editionFixtures';
+import { expectEditionSelector } from './lib/testing/editionAssertions';
 
 describe('App version mapping', () => {
   function mockWorldData() {
     localStorage.setItem('lorrgs-theme', 'light');
     vi.spyOn(HttpApi, 'waitForHealthReady').mockResolvedValue(true);
-    vi.spyOn(API, 'getRaidCatalog').mockResolvedValue({ editions: [], instances: {} });
+    vi.spyOn(API, 'getRaidCatalog').mockResolvedValue({ editions: TEST_EDITIONS, instances: {} });
     for (const name of [
       'getClasses',
       'getSpecs',
@@ -77,8 +82,9 @@ describe('App version mapping', () => {
   });
 
   it('uses the retail catalog key and retail icon for the Retail option', () => {
-    expect(getEditionSlug('Retail')).toBe('retail');
-    expect(getVersionIconUrl('Retail')).toBe('/images/wow/editions/retail.png');
+    const catalog = { editions: TEST_EDITIONS, instances: {} };
+    expect(getEditionSlug(catalog, 'Retail')).toBe('retail');
+    expect(getEditionIconUrl(catalog, 'Retail')).toBe('/images/wow/editions/retail.png');
   });
 
   it('opens manual reports from navigation and supports direct links and edition changes', async () => {
@@ -86,8 +92,15 @@ describe('App version mapping', () => {
     history.replaceState({}, '', '/?page=reports&edition=Anniversary');
     render(App);
     await screen.findByRole('heading', { name: 'Load Report' });
-    expect(screen.getByRole('button', { name: 'Load Report' })).toHaveAttribute('aria-current', 'page');
-    history.replaceState({}, '', '/?page=reports&edition=Anniversary&report=ReportA&reportBoss=ReportA:10&pull=ReportA:1&loadedPull=ReportA:1');
+    expect(screen.getByRole('button', { name: 'Load Report' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    history.replaceState(
+      {},
+      '',
+      '/?page=reports&edition=Anniversary&report=ReportA&reportBoss=ReportA:10&pull=ReportA:1&loadedPull=ReportA:1'
+    );
     await fireEvent.click(screen.getByRole('button', { name: 'Era' }));
     await waitFor(() => expect(WorldDataApi.getClasses).toHaveBeenLastCalledWith('era'));
     await screen.findByRole('heading', { name: 'Load Report' });
@@ -156,7 +169,7 @@ describe('App version mapping', () => {
   it('launches separate ranking flows from home with the shared encounter selection', async () => {
     mockWorldData();
     vi.mocked(API.getRaidCatalog).mockResolvedValue({
-      editions: [],
+      editions: TEST_EDITIONS,
       instances: {
         anniversary: [
           {
@@ -182,9 +195,9 @@ describe('App version mapping', () => {
     });
     history.replaceState({}, '', '/?edition=Anniversary&raid=blacktemple&boss=illidan');
     render(App);
-    const landing = (
-      await screen.findByRole('heading', { name: 'What is this?' })
-    ).closest('.landing-page') as HTMLElement;
+    const landing = (await screen.findByRole('heading', { name: 'What is this?' })).closest(
+      '.landing-page'
+    ) as HTMLElement;
     expect(API.getCompRankings).not.toHaveBeenCalled();
     await fireEvent.click(within(landing).getByRole('button', { name: 'Comp Rankings' }));
     await screen.findByRole('button', { name: 'Search compositions' });
@@ -212,20 +225,20 @@ describe('App version mapping', () => {
     expect(screen.getByRole('button', { name: 'Boss' })).toHaveTextContent('Illidan');
     await fireEvent.click(
       within(
-        screen.getByRole('heading', { name: 'What is this?' }).closest('.landing-page') as HTMLElement
+        screen
+          .getByRole('heading', { name: 'What is this?' })
+          .closest('.landing-page') as HTMLElement
       ).getByRole('button', { name: 'Spec Rankings' })
     );
     expect(new URLSearchParams(location.search).get('page')).toBe('spec');
-    expect(
-      screen.queryByRole('heading', { name: 'What is this?' })
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'What is this?' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Boss' })).toHaveTextContent('Illidan');
   });
 
   it('resolves an unmapped Archimonde selection when switching from spec to composition rankings', async () => {
     mockWorldData();
     vi.mocked(API.getRaidCatalog).mockResolvedValue({
-      editions: [],
+      editions: TEST_EDITIONS,
       instances: {
         anniversary: [
           {
@@ -299,9 +312,9 @@ describe('App version mapping', () => {
   it('requires an encounter on the launcher but keeps toolbar ranking links available', async () => {
     mockWorldData();
     render(App);
-    const landing = (
-      await screen.findByRole('heading', { name: 'What is this?' })
-    ).closest('.landing-page') as HTMLElement;
+    const landing = (await screen.findByRole('heading', { name: 'What is this?' })).closest(
+      '.landing-page'
+    ) as HTMLElement;
     expect(within(landing).getByRole('heading', { name: 'What is this?' })).toBeInTheDocument();
     expect(
       within(landing).getByRole('heading', { name: 'Disclaimer: use timings as a reference' })
@@ -312,6 +325,122 @@ describe('App version mapping', () => {
     await fireEvent.click(within(nav).getByRole('button', { name: 'Comp Rankings' }));
     await screen.findByRole('button', { name: 'Search compositions' });
     expect(screen.getByRole('region', { name: 'Encounter selection' })).toBeInTheDocument();
+  });
+
+  const customCatalog = {
+    editions: CUSTOM_EDITIONS,
+    instances: {
+      'custom-catalog': [
+        {
+          zoneId: 9001,
+          slug: 'custom-raid',
+          name: 'Custom Raid',
+          edition: 'custom-catalog',
+          phase: 1,
+          isAvailable: true,
+          bosses: [{ id: 9101, name: 'Custom Boss', slug: 'custom-boss', mapped: false }]
+        }
+      ],
+      'later-catalog': [
+        {
+          zoneId: 9002,
+          slug: 'later-raid',
+          name: 'Later Raid',
+          edition: 'later-catalog',
+          phase: 1,
+          isAvailable: true,
+          bosses: []
+        }
+      ]
+    }
+  };
+
+  it('defaults to the first catalog edition with raids and loads world data with its API slug', async () => {
+    mockWorldData();
+    vi.mocked(API.getRaidCatalog).mockResolvedValue(customCatalog);
+    const { container } = render(App);
+
+    await screen.findByRole('heading', { name: 'Edition' });
+    expect(WorldDataApi.getClasses).toHaveBeenLastCalledWith('custom-api');
+    expect(WorldDataApi.getSpecs).toHaveBeenLastCalledWith('custom-api');
+    expect(WorldDataApi.getBosses).toHaveBeenLastCalledWith('custom-api');
+    expectEditionSelector(container, CUSTOM_EDITIONS, CUSTOM_EDITION_ORDER, 'Custom Edition');
+  });
+
+  it('matches the URL edition to the catalog case-insensitively', async () => {
+    mockWorldData();
+    vi.mocked(API.getRaidCatalog).mockResolvedValue(customCatalog);
+    history.replaceState({}, '', '/?edition=later%20edition');
+    const { container } = render(App);
+
+    await screen.findByRole('heading', { name: 'Edition' });
+    expect(WorldDataApi.getBosses).toHaveBeenLastCalledWith('later-api');
+    expectEditionSelector(container, CUSTOM_EDITIONS, CUSTOM_EDITION_ORDER, 'Later Edition');
+  });
+
+  it('falls back to the default edition for a URL edition missing from the catalog', async () => {
+    mockWorldData();
+    vi.mocked(API.getRaidCatalog).mockResolvedValue(customCatalog);
+    history.replaceState({}, '', '/?edition=Retail');
+    const { container } = render(App);
+
+    await screen.findByRole('heading', { name: 'Edition' });
+    expect(WorldDataApi.getBosses).toHaveBeenLastCalledWith('custom-api');
+    expect(WorldDataApi.getBosses).not.toHaveBeenCalledWith('retail');
+    expectEditionSelector(container, CUSTOM_EDITIONS, CUSTOM_EDITION_ORDER, 'Custom Edition');
+  });
+
+  it('defaults to Forever with the real catalog editions', async () => {
+    mockWorldData();
+    vi.mocked(API.getRaidCatalog).mockResolvedValue({
+      editions: TEST_EDITIONS,
+      instances: {
+        forever: [
+          {
+            zoneId: 3001,
+            slug: 'onyxia',
+            name: 'Onyxia',
+            edition: 'forever',
+            phase: 1,
+            isAvailable: true,
+            bosses: [{ id: 251084, name: 'Onyxia', slug: 'onyxia', mapped: false }]
+          }
+        ],
+        anniversary: [
+          {
+            zoneId: 1008,
+            slug: 'gruulslair',
+            name: "Gruul's Lair",
+            edition: 'anniversary',
+            phase: 1,
+            isAvailable: true,
+            bosses: []
+          }
+        ]
+      }
+    });
+    const { container } = render(App);
+
+    await screen.findByRole('heading', { name: 'Edition' });
+    expect(WorldDataApi.getBosses).toHaveBeenLastCalledWith('forever');
+    expectEditionSelector(
+      container,
+      TEST_EDITIONS,
+      ['Forever', 'Anniversary', 'Mists of Pandaria', 'Era', 'Season of Discovery', 'Retail'],
+      'Forever'
+    );
+  });
+
+  it('reports an error when the catalog provides no editions', async () => {
+    mockWorldData();
+    vi.mocked(API.getRaidCatalog).mockResolvedValue({ editions: [], instances: {} });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(App);
+
+    expect(
+      await screen.findByText('The raid catalog did not provide any editions.')
+    ).toBeInTheDocument();
+    expect(WorldDataApi.getBosses).not.toHaveBeenCalled();
   });
 
   afterEach(() => {

@@ -45,6 +45,11 @@ public sealed class GetSpecRankingHandler(
             return TypedResults.BadRequest(new ApiErrorResponse(optionsError));
         }
 
+        if (request.Offset < 0 || request.Limit is < 1 or > 100)
+        {
+            return TypedResults.BadRequest(new ApiErrorResponse("offset must be 0 or more and limit between 1 and 100."));
+        }
+
         try
         {
             // Fetch from WarcraftLogs API
@@ -56,7 +61,9 @@ public sealed class GetSpecRankingHandler(
                 request.Edition,
                 requestOptions,
                 request.Refresh,
-                cancellationToken: cancellationToken);
+                cancellationToken: cancellationToken,
+                offset: request.Offset,
+                limit: request.Limit);
 
             if (ranking == null)
             {

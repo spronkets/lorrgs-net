@@ -13,7 +13,12 @@
   import ReportsPage from './pages/ReportsPage.svelte';
   import WorldDataPage from './pages/WorldDataPage.svelte';
   import RotationAnalyzerPage from './pages/RotationAnalyzerPage.svelte';
-  import { EDITION_OPTIONS, getApiEditionSlug, getRaidsForEdition } from './lib/raidCatalog';
+  import {
+    findEdition,
+    getApiEditionSlug,
+    getEditionOptions,
+    getRaidsForEdition
+  } from './lib/raidCatalog';
   import type { WorldDataSnapshot } from './lib/models/WorldDataSnapshot';
   import type { RaidCatalog } from './lib/models/RaidCatalog';
   import { MANUAL_REPORT_QUERY_KEYS } from './lib/manualReports';
@@ -74,7 +79,8 @@
     const params = new URLSearchParams(window.location.search);
     const requestedPage = params.get(PAGE_QUERY_KEY);
     const queryEdition = params.get('edition') || '';
-    if (getApiEditionSlug(queryEdition)) selectedVersion = queryEdition;
+    // Validated against the raid catalog once it loads.
+    if (queryEdition) selectedVersion = queryEdition;
 
     if (requestedPage && APP_PAGES.has(requestedPage)) {
       currentPage = requestedPage;
@@ -124,14 +130,16 @@
 
       const initialRaidCatalog = await API.getRaidCatalog();
       if (request !== worldDataRequest) return;
+      selectedVersion = findEdition(initialRaidCatalog, selectedVersion)?.name ?? '';
       if (!selectedVersion) {
+        const versions = getEditionOptions(initialRaidCatalog);
         selectedVersion =
-          EDITION_OPTIONS.find(
-            (version) => getRaidsForEdition(initialRaidCatalog, version).length > 0
-          ) || 'Anniversary';
+          versions.find((version) => getRaidsForEdition(initialRaidCatalog, version).length > 0) ||
+          versions[0] ||
+          '';
       }
-      const version = selectedVersion;
-      const edition = getApiEditionSlug(version);
+      const edition = getApiEditionSlug(initialRaidCatalog, selectedVersion);
+      if (!edition) throw new Error('The raid catalog did not provide any editions.');
 
       const [classes, specs, roles, bosses, zones, spells, trinkets, seasons] = await Promise.all([
         WorldDataApi.getClasses(edition),
@@ -233,12 +241,14 @@
         data-size="medium"
         type="button"
         aria-current={currentPage === 'reports' ? 'page' : undefined}
-        onclick={() => (currentPage = 'reports')}>Load Report</button
+        onclick={() => (currentPage = 'reports')}
       >
+        Load Report
+      </button>
       <details class="tools-menu" bind:this={toolsMenu}>
-        <summary class:active={currentPage === 'worlddata' || currentPage === 'rotation'}
-          ><Wrench size={16} aria-hidden="true" />Tools</summary
-        >
+        <summary class:active={currentPage === 'worlddata' || currentPage === 'rotation'}>
+          <Wrench size={16} aria-hidden="true" />Tools
+        </summary>
         <div class="tools-options">
           <button
             class={['button', ['app-button', { active: currentPage === 'worlddata' }]]}
@@ -312,13 +322,14 @@
         {#key selectedVersion}
           <ReportsPage
             {worldData}
-            edition={getApiEditionSlug(selectedVersion)}
+            edition={getApiEditionSlug(raidCatalog, selectedVersion)}
+            {raidCatalog}
             {selectedVersion}
             oneditionchange={changeEdition}
           />
         {/key}
       {:else if currentPage === 'rotation'}
-        <RotationAnalyzerPage edition={getApiEditionSlug(selectedVersion)} />
+        <RotationAnalyzerPage edition={getApiEditionSlug(raidCatalog, selectedVersion)} />
       {/if}
     {/if}
   </main>

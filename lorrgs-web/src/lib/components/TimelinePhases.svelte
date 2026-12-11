@@ -12,8 +12,9 @@
     role="img"
     aria-label={`${phase.isIntermission ? 'Intermission' : 'Phase'} ${phase.id} at ${timelineTime(phase.timestamp)}`}
     title={`${phase.isIntermission ? 'Intermission' : 'Phase'} ${phase.id} · ${timelineTime(phase.timestamp)}`}
-    ><span>{phase.isIntermission ? 'I' : 'P'}{phase.id}</span></span
   >
+    <span>{phase.isIntermission ? 'I' : 'P'}{phase.id}</span>
+  </span>
 {/each}
 
 <style>

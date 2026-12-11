@@ -104,10 +104,9 @@ describe('ranking analytics', () => {
       expect(screen.getByLabelText(label).closest('details')).toBeNull();
     }
     expect(screen.getByRole('button', { name: 'Reset filters' })).toBeVisible();
-    expect(screen.getAllByRole('link', { name: 'Open report in Warcraft Logs' })[0]).toHaveAttribute(
-      'href',
-      'https://fresh.warcraftlogs.com/reports/ReportA'
-    );
+    expect(
+      screen.getAllByRole('link', { name: 'Open report in Warcraft Logs' })[0]
+    ).toHaveAttribute('href', 'https://fresh.warcraftlogs.com/reports/ReportA');
     await fireEvent.click(screen.getByRole('button', { name: 'Region EU' }));
     expect(screen.queryByText('Alice')).not.toBeInTheDocument();
     expect(screen.getByText('Bob')).toBeInTheDocument();
@@ -134,7 +133,7 @@ describe('ranking analytics', () => {
       reports: Array.from({ length: 25 }, (_, index) => ({
         ...rankings.reports[index % 2],
         reportId: `Report${index}`,
-        players: [{ ...rankings.reports[index % 2].players[0], name: `Player${index + 1}` }]
+        players: [{ ...rankings.reports[index % 2].players![0], name: `Player${index + 1}` }]
       }))
     };
     const { container, rerender } = render(RankingsList, { rankings: manyRankings });
@@ -164,5 +163,68 @@ describe('ranking analytics', () => {
     });
     expect(screen.getByRole('alert')).toHaveTextContent('Enter kill times');
     expect(screen.getByText('No loaded reports match these filters.')).toBeInTheDocument();
+  });
+});
+
+describe('load more', () => {
+  it('shows Load more only while the backend reports more ranked rows', async () => {
+    let calls = 0;
+    const onLoadMore = () => calls++;
+    const { rerender } = render(RankingsList, {
+      rankings: { ...rankings, nextOffset: 10 },
+      onLoadMore
+    });
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(calls).toBe(1);
+
+    await rerender({ rankings: { ...rankings, nextOffset: 10 }, onLoadMore, loadingMore: true });
+    const busy = screen.getByRole('button', { name: 'Loading more rankings…' });
+    expect(busy).toBeDisabled();
+
+    await rerender({ rankings: { ...rankings, nextOffset: null }, onLoadMore, loadingMore: false });
+    expect(screen.queryByRole('button', { name: /Load more/ })).not.toBeInTheDocument();
+  });
+
+  it('hides Load more when no handler is given', () => {
+    render(RankingsList, { rankings: { ...rankings, nextOffset: 10 } });
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+  });
+
+  it('shows a load more error without dropping the loaded rows', () => {
+    render(RankingsList, {
+      rankings: { ...rankings, nextOffset: 10 },
+      onLoadMore: () => {},
+      loadMoreError: 'Warcraft Logs rate limit reached. Please retry shortly.'
+    });
+    expect(
+      screen.getByText('Warcraft Logs rate limit reached. Please retry shortly.')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Load more' })).toBeInTheDocument();
+  });
+
+  it('says filters and sorting only cover the loaded rows while more remain', async () => {
+    const { rerender } = render(RankingsList, {
+      rankings: { ...rankings, nextOffset: 10 },
+      onLoadMore: () => {},
+      initialSort: 'duration'
+    });
+    expect(
+      screen.getByText(
+        `Filters and sorting apply to the ${rankings.reports.length} rankings loaded so far.`
+      )
+    ).toBeInTheDocument();
+
+    await rerender({
+      rankings: { ...rankings, nextOffset: null },
+      onLoadMore: () => {},
+      initialSort: 'duration'
+    });
+    expect(screen.queryByText(/loaded so far/)).not.toBeInTheDocument();
+  });
+
+  it('does not show the loaded-rows note with default filters and sort', () => {
+    render(RankingsList, { rankings: { ...rankings, nextOffset: 10 }, onLoadMore: () => {} });
+    expect(screen.queryByText(/loaded so far/)).not.toBeInTheDocument();
   });
 });

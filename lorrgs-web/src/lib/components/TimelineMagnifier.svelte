@@ -212,13 +212,13 @@
   >
     <div class="magnifier-heading">
       <strong>{magnifier.timeline.playerName}</strong>
-      <span
-        >{magnifier.resourceMode === 'health'
+      <span>
+        {magnifier.resourceMode === 'health'
           ? `Health${maximumHealth != null ? ` ${estimated ? '~' : ''}${maximumHealth.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : ''}`
           : magnifier.resourceMode === 'mana'
             ? 'Mana'
-            : 'Timeline'}</span
-      >
+            : 'Timeline'}
+      </span>
       <span class="magnifier-zoom">{magnifier.zoom}%</span>
     </div>
     {#if magnifier.timestamp != null}
@@ -278,7 +278,8 @@
           class:power-window={appearance.group === 'power'}
           aria-label={timelineEventDetail(event, spell)}
           style={`--spell-color: ${resourceColor ?? appearance.color}; left: ${((event.timestamp - start) / span) * 100}%; top: ${event.displayBelow ? 75 : event.kind === 'buff' ? 47 : 19}px; width: ${event.kind === 'buff' && !event.displayBelow ? `max(2px, ${((event.duration ?? 0) / span) * 100}%)` : event.kind === 'death' ? '2px' : '22px'}`}
-          >{#if (event.kind === 'cast' || event.displayBelow || (resourceColor && event.kind !== 'buff')) && (magnifier.showIcons ?? true) && icon}<img
+        >
+          {#if (event.kind === 'cast' || event.displayBelow || (resourceColor && event.kind !== 'buff')) && (magnifier.showIcons ?? true) && icon}<img
               src={icon}
               alt=""
             />
@@ -286,14 +287,14 @@
           {:else if resourceColor && (event.kind !== 'buff' || event.displayBelow)}{spell?.name ??
               `Spell ${event.spellId}`}
           {:else if event.kind === 'death'}†
-          {:else if event.kind === 'cast'}◆{/if}</span
-        >
+          {:else if event.kind === 'cast'}◆{/if}
+        </span>
       {/each}
       {#each magnifier.phases ?? [] as phase, index (index)}
         {#if phase.timestamp >= start && phase.timestamp <= start + span}
-          <span class="preview-phase" style:left={`${((phase.timestamp - start) / span) * 100}%`}
-            >P{phase.id}</span
-          >
+          <span class="preview-phase" style:left={`${((phase.timestamp - start) / span) * 100}%`}>
+            P{phase.id}
+          </span>
         {/if}
       {/each}
       {#if magnifier.timestamp != null}
@@ -331,9 +332,9 @@
             (index === 0 || details[index - 1].event.kind === 'buff')}
         >
           {#if index === 0 || (event.kind !== 'buff' && details[index - 1].event.kind === 'buff')}
-            <strong class="detail-group-label"
-              >{event.kind === 'buff' ? 'Buffs' : 'Abilities'}</strong
-            >
+            <strong class="detail-group-label">
+              {event.kind === 'buff' ? 'Buffs' : 'Abilities'}
+            </strong>
           {/if}
           <div class="detail-row" class:health-detail-line={healthEvent}>
             <span class="detail-time">
@@ -344,15 +345,17 @@
                   : parts[0]}
             </span>
             <span class="detail-name">
-              {parts[1]}{#if event.sourceName && event.sourceName !== magnifier.timeline.playerName}<span class="health-source"
-                  >{` (${event.sourceName})`}</span
-                >{/if}
+              {parts[1]}{#if event.sourceName && event.sourceName !== magnifier.timeline.playerName}<span
+                  class="health-source"
+                >
+                  {` (${event.sourceName})`}
+                </span>{/if}
               {#if row.repeatCount > 1}
                 <span>{` ×${row.repeatCount}`}</span>
               {/if}
-              {#if manaCost > 0}<span class="mana-cost mana-loss"
-                  >{` -${manaCost.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}</span
-                >{/if}
+              {#if manaCost > 0}<span class="mana-cost mana-loss">
+                  {` -${manaCost.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
+                </span>{/if}
             </span>
             <span class="detail-result">
               {#if healthEvent}
@@ -369,8 +372,10 @@
                   {#if event.amount != null}
                     <span
                       class:health-gain={event.kind !== 'damage'}
-                      class:health-loss={event.kind === 'damage'}>{parts[2]}</span
+                      class:health-loss={event.kind === 'damage'}
                     >
+                      {parts[2]}
+                    </span>
                   {/if}
                   {#if change != null}
                     <span class:health-gain={change >= 0} class:health-loss={change < 0}>
@@ -380,12 +385,12 @@
                 </span>
               {:else if event.kind === 'mana-spent' || event.kind === 'mana-returned'}
                 {#if event.amount != null && Number(event.amount.toFixed(2)) > 0}
-                  <span class="mana-cost" class:mana-loss={event.kind === 'mana-spent'}
-                    >{event.kind === 'mana-spent' ? '-' : '+'}{event.amount.toLocaleString(
+                  <span class="mana-cost" class:mana-loss={event.kind === 'mana-spent'}>
+                    {event.kind === 'mana-spent' ? '-' : '+'}{event.amount.toLocaleString(
                       undefined,
                       { maximumFractionDigits: 2 }
-                    )}</span
-                  >
+                    )}
+                  </span>
                 {/if}
               {:else}
                 {#each parts.slice(2) as detail, detailIndex (detailIndex)}
@@ -395,12 +400,20 @@
                 {/each}
               {/if}
               {#if event.kind === 'cast'}
-                <span class="cast-results"
-                  class:resource-results={event.castResults?.some((result) => result.kind === 'mana-returned')}>
-                  {#if event.healthBeforeIsPreviousSnapshot && event.healthBeforePercent != null &&
-                    event.healthAfterPercent != null && event.healthBeforePercent > event.healthAfterPercent}
-                    <span class="resource-value health-loss" title="Health percentage decrease since the previous recorded snapshot; not an exact damage measurement.">
-                      &minus;{Number((event.healthBeforePercent - event.healthAfterPercent).toFixed(2))}% health
+                <span
+                  class="cast-results"
+                  class:resource-results={event.castResults?.some(
+                    (result) => result.kind === 'mana-returned'
+                  )}
+                >
+                  {#if event.healthBeforeIsPreviousSnapshot && event.healthBeforePercent != null && event.healthAfterPercent != null && event.healthBeforePercent > event.healthAfterPercent}
+                    <span
+                      class="resource-value health-loss"
+                      title="Health percentage decrease since the previous recorded snapshot; not an exact damage measurement."
+                    >
+                      &minus;{Number(
+                        (event.healthBeforePercent - event.healthAfterPercent).toFixed(2)
+                      )}% health
                     </span>
                   {/if}
                   {#each event.castResults?.filter((result) => result.outcome || Number(result.amount.toFixed(2)) > 0) ?? [] as result (`${result.targetId}-${result.kind}`)}
@@ -413,14 +426,19 @@
                       {#if result.outcome}
                         {result.outcome} on {result.targetName}
                       {:else}
-                      {result.kind === 'damage' ? '-' : '+'}{result.amount.toLocaleString(undefined, {
-                        maximumFractionDigits: 2
-                      })}{result.kind === 'mana-returned' ? ' mana' : ` to ${result.targetName}`}
+                        {result.kind === 'damage' ? '-' : '+'}{result.amount.toLocaleString(
+                          undefined,
+                          {
+                            maximumFractionDigits: 2
+                          }
+                        )}{result.kind === 'mana-returned' ? ' mana' : ` to ${result.targetName}`}
                       {/if}
                     </span>
                   {/each}
                   {#if magnifier.boss && !event.castResults?.length}
-                    <span title="No direct damage or healing event was matched to this cast in the fetched log. Some mechanics apply effects through separate debuff/buff events or under different ability IDs.">
+                    <span
+                      title="No direct damage or healing event was matched to this cast in the fetched log. Some mechanics apply effects through separate debuff/buff events or under different ability IDs."
+                    >
                       No direct damage/healing match
                     </span>
                   {/if}

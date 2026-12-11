@@ -4,6 +4,11 @@ import TimelineRow from './TimelineRow.svelte';
 import { bossResponse, rows, response } from '../testing/timelineFixtures';
 import { TIMELINE_ZOOM_LEVELS } from '../timelineUtils';
 
+/** Matches a player row's whole performance label, which spans the output and the coloured parse. */
+const performanceLabel = (text: string) => (_: string, element: Element | null) =>
+  !!element?.classList.contains('player-performance') &&
+  element.textContent?.replace(/\s+/g, ' ').trim() === text;
+
 function props() {
   return {
     report: rows[0].report,
@@ -52,24 +57,30 @@ describe('TimelineRow', () => {
       }
     });
     expect(screen.getByRole('link', { name: 'Player0' })).toHaveAttribute(
-      'href', 'https://fresh.warcraftlogs.com/character/eu/thunderstrike/player0'
+      'href',
+      'https://fresh.warcraftlogs.com/character/eu/thunderstrike/player0'
     );
     expect(screen.getByRole('link', { name: 'Open report in Warcraft Logs' })).toHaveAttribute(
-      'href', 'https://fresh.warcraftlogs.com/reports/Report0#fight=1'
+      'href',
+      'https://fresh.warcraftlogs.com/reports/Report0#fight=1'
     );
   });
   it('uses green on healing cast icons and their measured connectors', () => {
     const input = props();
     const timeline = response(input.report);
     timeline.spells = [{ id: 1, name: 'Chain Heal', icon: 'spell_nature_healingwavegreater.jpg' }];
-    timeline.events = [{ spellId: 1, timestamp: 3000, castStart: 1000, duration: 2000, kind: 'cast' }];
+    timeline.events = [
+      { spellId: 1, timestamp: 3000, castStart: 1000, duration: 2000, kind: 'cast' }
+    ];
     const { container } = render(TimelineRow, { ...input, timeline });
     for (const selector of ['.event.cast', '.cast-connectors', '.cast-window'])
       expect(container.querySelector(selector)).toHaveStyle({ '--spell-color': '#69d98b' });
     expect(container.querySelector('.event.cast img')).not.toBeNull();
     expect(container.querySelector('.event.cast')).not.toHaveAttribute('title');
-    expect(container.querySelector('.event.cast')).toHaveAttribute('aria-label',
-      expect.stringContaining('Chain Heal'));
+    expect(container.querySelector('.event.cast')).toHaveAttribute(
+      'aria-label',
+      expect.stringContaining('Chain Heal')
+    );
     expect(container.querySelector('.fight-end')).not.toHaveAttribute('title');
   });
   it('collapses unused lower-lane space as incoming effects are toggled', async () => {
@@ -81,15 +92,32 @@ describe('TimelineRow', () => {
       { spellId: 3, timestamp: 3000, duration: null, kind: 'mana-returned', sourceName: 'Other' },
       { spellId: 4, timestamp: 4000, duration: null, kind: 'damage' }
     ];
-    const { container, rerender } = render(TimelineRow, { ...input, timeline, mergedResources: true });
+    const { container, rerender } = render(TimelineRow, {
+      ...input,
+      timeline,
+      mergedResources: true
+    });
     expect(container.querySelector('.track')).toHaveStyle({ height: '68px' });
     for (const toggle of ['showDirectHeals', 'showManaReceived', 'showDamageTaken']) {
-      await rerender({ ...input, timeline, mergedResources: true,
-        showDirectHeals: false, showManaReceived: false, showDamageTaken: false, [toggle]: true });
+      await rerender({
+        ...input,
+        timeline,
+        mergedResources: true,
+        showDirectHeals: false,
+        showManaReceived: false,
+        showDamageTaken: false,
+        [toggle]: true
+      });
       expect(container.querySelector('.track')).toHaveStyle({ height: '108px' });
     }
-    await rerender({ ...input, timeline, mergedResources: true,
-      showDirectHeals: false, showManaReceived: false, showDamageTaken: false });
+    await rerender({
+      ...input,
+      timeline,
+      mergedResources: true,
+      showDirectHeals: false,
+      showManaReceived: false,
+      showDamageTaken: false
+    });
     expect(container.querySelector('.track')).toHaveStyle({ height: '68px' });
   });
   it('mirrors resource icons below the shared baseline without duplicating consumable casts', () => {
@@ -107,14 +135,20 @@ describe('TimelineRow', () => {
       { spellId: 3, timestamp: 30000, duration: 10000, kind: 'buff' }
     ];
     const { container } = render(TimelineRow, {
-      ...input, timeline, mergedResources: true, showDirectHeals: true, showReceivedBuffs: true
+      ...input,
+      timeline,
+      mergedResources: true,
+      showDirectHeals: true,
+      showReceivedBuffs: true
     });
     expect(container.querySelector('.track')).toHaveStyle({ height: '108px' });
     expect(container.querySelectorAll('.event')).toHaveLength(3);
     expect(container.querySelector('.event:not(.below)')).toHaveStyle({ top: '19px' });
     expect(container.querySelectorAll('.event.below')).toHaveLength(1);
-    expect(container.querySelector('.event.healing:not(.below)'))
-      .toHaveStyle({ top: '19px', '--spell-color': '#69d98b' });
+    expect(container.querySelector('.event.healing:not(.below)')).toHaveStyle({
+      top: '19px',
+      '--spell-color': '#69d98b'
+    });
     for (const icon of container.querySelectorAll('.event.below'))
       expect(icon).toHaveStyle({ top: '75px', '--spell-color': '#69d98b' });
     for (const line of container.querySelectorAll('.cast-connectors.below'))
@@ -122,12 +156,21 @@ describe('TimelineRow', () => {
     expect(container.querySelector('.cast-window[aria-label*="Renew"]')).not.toBeNull();
   });
   it.each(['heal', 'hot', 'damage', 'mana-spent', 'mana-returned'] as const)(
-    'anchors %s icons left of the hit timestamp with a landing line', (kind) => {
+    'anchors %s icons left of the hit timestamp with a landing line',
+    (kind) => {
       const input = props();
       const timeline = response(input.report);
       timeline.events = [{ spellId: 31884, timestamp: 30000, duration: null, kind }];
-      const { container } = render(TimelineRow, { ...input, timeline, survivalMode: true,
-        showDirectHeals: true, showHots: true, showDamageTaken: true, showManaSpent: true, showManaReceived: true });
+      const { container } = render(TimelineRow, {
+        ...input,
+        timeline,
+        survivalMode: true,
+        showDirectHeals: true,
+        showHots: true,
+        showDamageTaken: true,
+        showManaSpent: true,
+        showManaReceived: true
+      });
       expect(container.querySelector('.event')).toHaveClass('cast-icon');
       expect(container.querySelector('.cast-connectors')).toHaveClass('instant');
       expect(container.querySelector('.cast-connectors')).toHaveStyle({ left: '10%', width: '0%' });
@@ -137,26 +180,35 @@ describe('TimelineRow', () => {
     const input = props();
     const timeline = { ...response(input.report), maxHealth: null, estimatedMaxHealth: 10000 };
     const { container, rerender } = render(TimelineRow, {
-      ...input, timeline, survivalMode: true, resourceMode: 'health'
+      ...input,
+      timeline,
+      survivalMode: true,
+      resourceMode: 'health'
     });
     expect(container.querySelector('.identity .player-heading')).toHaveTextContent(/^Health$/);
     expect(container.querySelector('.identity .health-capacity')).toHaveTextContent(/^~10,000$/);
     expect(container.querySelector('.track .resource-capacity')).toBeNull();
     await rerender({
-      ...input, timeline: { ...timeline, maxHealth: 12000 },
-      survivalMode: true, resourceMode: 'health'
+      ...input,
+      timeline: { ...timeline, maxHealth: 12000 },
+      survivalMode: true,
+      resourceMode: 'health'
     });
     expect(container.querySelector('.identity .health-capacity')).toHaveTextContent(/^12,000$/);
     await rerender({
-      ...input, timeline: { ...timeline, maxMana: 7173 },
-      survivalMode: true, resourceMode: 'mana'
+      ...input,
+      timeline: { ...timeline, maxMana: 7173 },
+      survivalMode: true,
+      resourceMode: 'mana'
     });
     expect(container.querySelector('.resource-capacity')).toHaveTextContent('Max mana: 7,173');
   });
   it('shows local estimate ranges and collapses equal estimates to one value', async () => {
     const input = props();
     const timeline = {
-      ...response(input.report), maxHealth: null, estimatedMaxHealth: 15000,
+      ...response(input.report),
+      maxHealth: null,
+      estimatedMaxHealth: 15000,
       healthCapacities: [
         { timestamp: 0, maxHealth: null, estimatedMaxHealth: null },
         { timestamp: 1000, maxHealth: null, estimatedMaxHealth: 12000 },
@@ -165,19 +217,29 @@ describe('TimelineRow', () => {
       ]
     };
     const { container, rerender } = render(TimelineRow, {
-      ...input, timeline, survivalMode: true, resourceMode: 'health'
+      ...input,
+      timeline,
+      survivalMode: true,
+      resourceMode: 'health'
     });
     expect(container.querySelector('.health-capacity')).toHaveTextContent(/^~12,000 - ~18,000$/);
     await rerender({
-      ...input, survivalMode: true, resourceMode: 'health',
-      timeline: { ...timeline, healthCapacities: [
-        { timestamp: 1000, maxHealth: null, estimatedMaxHealth: 12000 },
-        { timestamp: 2000, maxHealth: null, estimatedMaxHealth: 12000 }
-      ] }
+      ...input,
+      survivalMode: true,
+      resourceMode: 'health',
+      timeline: {
+        ...timeline,
+        healthCapacities: [
+          { timestamp: 1000, maxHealth: null, estimatedMaxHealth: 12000 },
+          { timestamp: 2000, maxHealth: null, estimatedMaxHealth: 12000 }
+        ]
+      }
     });
     expect(container.querySelector('.health-capacity')).toHaveTextContent(/^~12,000$/);
     await rerender({
-      ...input, survivalMode: true, resourceMode: 'health',
+      ...input,
+      survivalMode: true,
+      resourceMode: 'health',
       timeline: { ...timeline, healthCapacities: [], estimatedMaxHealth: null }
     });
     expect(container.querySelector('.health-capacity')).toHaveTextContent(/^Unavailable$/);
@@ -259,7 +321,13 @@ describe('TimelineRow', () => {
       report: {
         ...input.report,
         players: [
-          { ...input.report.players![0], factionId, serverRegion: 'EU', serverName: 'Thunderstrike', guildName: 'Raid Guild' }
+          {
+            ...input.report.players![0],
+            factionId,
+            serverRegion: 'EU',
+            serverName: 'Thunderstrike',
+            guildName: 'Raid Guild'
+          }
         ]
       }
     });
@@ -267,7 +335,11 @@ describe('TimelineRow', () => {
     expect(name).toHaveClass('faction-name', faction.toLowerCase());
     expect(name).toHaveAttribute('title', 'Raid Guild');
     expect(name).toHaveTextContent('Raid Guild');
-    expect(screen.getByText('Thunderstrike EU')).not.toHaveClass('faction-name', 'alliance', 'horde');
+    expect(screen.getByText('Thunderstrike EU')).not.toHaveClass(
+      'faction-name',
+      'alliance',
+      'horde'
+    );
     expect(name.parentElement).toHaveClass('player-heading');
     expect(screen.queryByRole('img', { name: faction })).not.toBeInTheDocument();
   });
@@ -296,7 +368,8 @@ describe('TimelineRow', () => {
     });
     expect(screen.getByText('Unknown player').closest('a')).toBeNull();
     expect(screen.getByRole('link', { name: 'Open report in Warcraft Logs' })).toBeInTheDocument();
-    expect(screen.getByText('0 (N/A)')).toBeInTheDocument();
+    expect(screen.getByText(performanceLabel('0 DPS'))).toBeInTheDocument();
+    expect(container.querySelector('.player-performance .parse')).toBeNull();
     expect(container.querySelector('.player-spec-icon')).toBeNull();
     expect(container.querySelector('.report-time')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Open report analyzer' })).not.toBeInTheDocument();
@@ -343,7 +416,47 @@ describe('TimelineRow', () => {
         players: [{ ...input.report.players![0], performance: 2116, parsePercentile: 99 }]
       }
     });
-    expect(screen.getByText('2,116 (Top 1%)')).toBeInTheDocument();
+    expect(screen.getByText(performanceLabel('2,116 DPS (99)'))).toBeInTheDocument();
+    await rerender({
+      ...input,
+      compositionMode: true,
+      report: {
+        ...input.report,
+        players: [
+          {
+            ...input.report.players![0],
+            performance: 455,
+            parsePercentile: 72,
+            roleCode: 'rdps',
+            parseRank: 515,
+            parseRankApproximate: true,
+            parseTotal: 1841
+          }
+        ]
+      }
+    });
+    expect(screen.getByText(performanceLabel('455 DPS (72, ~515 Top 28%)'))).toBeInTheDocument();
+    // Only the numbers are coloured: the parse by its band, the amount by DPS/HPS; labels stay plain.
+    const parse = screen.getByText('72');
+    expect(parse).toHaveClass('parse', 'parse-blue');
+    expect(screen.getByText('455')).toHaveClass('output', 'output-dps');
+    const row = parse.closest('.player-performance')!;
+    expect(
+      [...row.querySelectorAll('.output, .parse')].map((el) => el.textContent?.trim())
+    ).toEqual(['455', '72']);
+    await rerender({
+      ...input,
+      compositionMode: true,
+      report: {
+        ...input.report,
+        players: [
+          { ...input.report.players![0], roleCode: 'heal', performance: 812, parsePercentile: 64 }
+        ]
+      }
+    });
+    expect(screen.getByText(performanceLabel('812 HPS (64)'))).toBeInTheDocument();
+    expect(screen.getByText('64')).toHaveClass('parse-blue');
+    expect(screen.getByText('812')).toHaveClass('output-hps');
     expect(container.querySelector('.rank')).toBeNull();
     await rerender({ ...input, compositionMode: true });
     expect(screen.getByText('Parse unavailable')).toBeInTheDocument();
@@ -454,12 +567,19 @@ describe('TimelineRow', () => {
     expect(screen.queryByRole('button', { name: /Load report/ })).toBeNull();
   });
 
+  it('labels spec ranking output by the ranking metric', async () => {
+    const { rerender } = render(TimelineRow, { ...props(), metric: 'hps' });
+    expect(screen.getByText(performanceLabel('100 HPS (99)'))).toBeInTheDocument();
+    await rerender({ ...props(), metric: 'dps' });
+    expect(screen.getByText(performanceLabel('100 DPS (99)'))).toBeInTheDocument();
+  });
+
   it('shows known metadata and an accessible report link without event data and delegates loading', async () => {
     const input = props();
     const { container } = render(TimelineRow, input);
     expect(container.querySelector('.fight-end')?.getAttribute('style')).toContain('80%');
     expect(container.querySelector('.fight-end-label')?.textContent?.trim()).toBe('4:00');
-    expect(screen.getByText('100 (Top 1%)')).toBeTruthy();
+    expect(screen.getByText(performanceLabel('100 DPS (99)'))).toBeTruthy();
     const reportLink = screen.getByRole('link', { name: 'Open report in Warcraft Logs' });
     expect(screen.getByText('Player0').closest('a')).toBeNull();
     expect(container.querySelector('.report-time')?.nextElementSibling).toBe(reportLink);

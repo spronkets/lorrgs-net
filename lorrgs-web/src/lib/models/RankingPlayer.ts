@@ -3,6 +3,11 @@ import type { RankingCast } from './RankingCast';
 
 export type RankingPlayer = {
   parsePercentile?: number | null;
+  /** Rank among all parses of the spec on this boss; approximate when parseRankApproximate. */
+  parseRank?: number | null;
+  parseRankApproximate?: boolean;
+  /** Number of parses parseRank is out of. */
+  parseTotal?: number | null;
   timeline?: ReportTimeline | null;
   roleCode?: string;
   playerId: number;

@@ -23,7 +23,8 @@ describe('BossTimelineRow', () => {
   it('omits the rank column in composition mode so boss and player columns align', () => {
     const input = props();
     const { container } = render(BossTimelineRow, {
-      ...input, compositionMode: true,
+      ...input,
+      compositionMode: true,
       report: { ...input.report, bossTimeline: bossResponse(input.report) }
     });
     expect(container.querySelector('.position-placeholder')).toBeNull();
@@ -41,11 +42,24 @@ describe('BossTimelineRow', () => {
       { spellId: 3, timestamp: 5000, duration: null, kind: 'mana-returned', amount: 20 },
       { spellId: 0, timestamp: 6000, duration: null, kind: 'death' }
     );
-    const base = { ...input, report: { ...input.report, bossTimeline: boss }, showBuffs: false, showDeaths: false };
+    const base = {
+      ...input,
+      report: { ...input.report, bossTimeline: boss },
+      showBuffs: false,
+      showDeaths: false
+    };
     const { container, rerender } = render(BossTimelineRow, base);
     expect(container.querySelectorAll('.boss-event')).toHaveLength(1);
-    await rerender({ ...base, showBuffs: true, showReceivedBuffs: true, showDamageTaken: true,
-      showDirectHeals: true, showHots: true, showManaReceived: true, showDeaths: true });
+    await rerender({
+      ...base,
+      showBuffs: true,
+      showReceivedBuffs: true,
+      showDamageTaken: true,
+      showDirectHeals: true,
+      showHots: true,
+      showManaReceived: true,
+      showDeaths: true
+    });
     expect(container.querySelectorAll('.boss-event')).toHaveLength(6);
     expect(container.querySelector('.track')).toHaveStyle({ height: '108px' });
     expect(container.querySelectorAll('.cast-connectors')).toHaveLength(5);
@@ -54,8 +68,15 @@ describe('BossTimelineRow', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Expand enemy rows (1)' }));
     expect(container.querySelectorAll('.boss-event')).toHaveLength(7);
     expect(container.querySelector('.cast-window')).not.toBeNull();
-    await rerender({ ...base, showCasts: false, showReceivedBuffs: false, showDamageTaken: false,
-      showDirectHeals: false, showHots: false, showManaReceived: false });
+    await rerender({
+      ...base,
+      showCasts: false,
+      showReceivedBuffs: false,
+      showDamageTaken: false,
+      showDirectHeals: false,
+      showHots: false,
+      showManaReceived: false
+    });
     expect(container.querySelectorAll('.boss-event')).toHaveLength(0);
     expect(container.querySelector('.track')).toHaveStyle({ height: '68px' });
   });
@@ -70,7 +91,8 @@ describe('BossTimelineRow', () => {
     });
     await screen.findByRole('button', { name: '0:30 · Boss Strike' });
     expect(container.querySelector('.position-placeholder .lucide-skull')).toHaveAttribute(
-      'aria-hidden', 'true'
+      'aria-hidden',
+      'true'
     );
     expect(screen.queryByText(/^Reference:/)).not.toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Phase 2 at 1:00' })).toHaveStyle({ left: '20%' });
@@ -136,7 +158,10 @@ describe('BossTimelineRow', () => {
     await fireEvent.click(toggle);
     await screen.findByLabelText('Boss add timeline row for Flame of Azzinoth');
     expect(screen.getByRole('button', { name: '0:45 · Throw Glaive' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Collapse enemy rows (1)' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Collapse enemy rows (1)' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
   });
 
   it('shows loading and errors, retries explicitly and marks incomplete or empty timelines', async () => {
@@ -147,8 +172,14 @@ describe('BossTimelineRow', () => {
       const notice = await screen.findByText('Rate limited');
       expect(notice.closest('.alert')).toHaveAttribute('data-variant', 'warning');
       expect(screen.getByText('Rate limited')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Retry boss timeline' })).toHaveAttribute('data-tone', 'warning');
-      expect(screen.getByRole('button', { name: 'Retry boss timeline' })).toHaveAttribute('data-outline', 'true');
+      expect(screen.getByRole('button', { name: 'Retry boss timeline' })).toHaveAttribute(
+        'data-tone',
+        'warning'
+      );
+      expect(screen.getByRole('button', { name: 'Retry boss timeline' })).toHaveAttribute(
+        'data-outline',
+        'true'
+      );
       await fireEvent.click(screen.getByRole('button', { name: 'Retry boss timeline' }));
       await screen.findByRole('button', { name: '0:30 · Boss Strike' });
       await rerender({

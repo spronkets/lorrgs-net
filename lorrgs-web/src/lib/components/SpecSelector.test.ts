@@ -42,12 +42,16 @@ describe('SpecSelector', () => {
 
   it('groups roles in Damage, Healers, Tanks order and sorts specs by name within each role', () => {
     render(SpecSelector, { options });
-    const groups = screen.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent);
+    const groups = screen
+      .getAllByRole('heading', { level: 4 })
+      .map((heading) => heading.textContent);
     expect(groups).toEqual(['Damage', 'Healers', 'Tanks']);
 
-    const dpsButtons = screen.getAllByRole('button').filter((button) =>
-      ['Affliction Warlock', 'Arcane Mage'].includes(button.getAttribute('aria-label') ?? '')
-    );
+    const dpsButtons = screen
+      .getAllByRole('button')
+      .filter((button) =>
+        ['Affliction Warlock', 'Arcane Mage'].includes(button.getAttribute('aria-label') ?? '')
+      );
     expect(dpsButtons.map((button) => button.getAttribute('aria-label'))).toEqual([
       'Affliction Warlock',
       'Arcane Mage'

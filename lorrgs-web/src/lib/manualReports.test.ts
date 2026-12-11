@@ -6,14 +6,22 @@ import { reportMetadata } from './testing/manualReportFixtures';
 describe('manual report inputs', () => {
   it('reads report guild, faction and realm identity and passes it to pull summaries', () => {
     const report = readReportOverview({
-      reportData: { report: {
-        ...reportMetadata().reportData.report,
-        guild: { name: 'Aftershock', faction: { id: 1 },
-          server: { name: 'Thunderstrike', region: { slug: 'eu' } } }
-      } }
+      reportData: {
+        report: {
+          ...reportMetadata().reportData.report,
+          guild: {
+            name: 'Aftershock',
+            faction: { id: 1 },
+            server: { name: 'Thunderstrike', region: { slug: 'eu' } }
+          }
+        }
+      }
     });
     expect(manualRankingReport(report, report.fights[0])).toMatchObject({
-      guildName: 'Aftershock', factionId: 1, serverName: 'Thunderstrike', serverRegion: 'eu'
+      guildName: 'Aftershock',
+      factionId: 1,
+      serverName: 'Thunderstrike',
+      serverRegion: 'eu'
     });
   });
   it('accepts multiple codes and Warcraft Logs URLs and deduplicates', () => {

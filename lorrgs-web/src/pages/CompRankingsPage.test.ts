@@ -5,6 +5,12 @@ import type { CompRankingData } from '../lib/models/CompRankingData';
 import type { WorldDataSnapshot } from '../lib/models/WorldDataSnapshot';
 import type { RaidCatalog } from '../lib/models/RaidCatalog';
 import CompRankingsPage from './CompRankingsPage.svelte';
+import {
+  CUSTOM_EDITION_ORDER,
+  CUSTOM_EDITIONS,
+  TEST_EDITIONS
+} from '../lib/testing/editionFixtures';
+import { expectEditionSelector } from '../lib/testing/editionAssertions';
 
 vi.mock('../lib/api', () => ({
   getCompRankings: vi.fn(),
@@ -32,7 +38,7 @@ const worldData: WorldDataSnapshot = {
   ]
 };
 const raidCatalog: RaidCatalog = {
-  editions: [],
+  editions: TEST_EDITIONS,
   instances: {
     anniversary: [
       {
@@ -188,7 +194,7 @@ it('shows difficulty beside the boss only when multiple options exist', async ()
     worldData,
     selectedVersion: 'Retail',
     raidCatalog: {
-      editions: [],
+      editions: TEST_EDITIONS,
       instances: {
         retail: [
           {
@@ -217,7 +223,7 @@ it('explains missing mappings instead of claiming a selected encounter is unsele
     worldData,
     selectedVersion: 'Anniversary',
     raidCatalog: {
-      editions: [],
+      editions: TEST_EDITIONS,
       instances: {
         anniversary: [
           {
@@ -280,7 +286,9 @@ it('serializes zero-count comparisons without pagination or upstream refresh con
   await screen.findByText('No inspected kills match these filters on this page.');
   expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Previous page' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Refresh from Warcraft Logs' })).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Refresh from Warcraft Logs' })
+  ).not.toBeInTheDocument();
 });
 
 it('edits direct spec counts and clears restrictions without treating blank as zero', async () => {
@@ -318,7 +326,7 @@ it('masks typed kill times and sends their duration in seconds', async () => {
   expect(screen.getByLabelText('Minimum kill time')).toHaveValue('5:32');
   await fireEvent.click(screen.getByRole('button', { name: 'Search compositions' }));
   await waitFor(() => expect(API.getCompRankings).toHaveBeenCalledTimes(2));
-  expect(vi.mocked(API.getCompRankings).mock.calls.at(-1)?.[4].minSeconds).toBe(332);
+  expect(vi.mocked(API.getCompRankings).mock.calls.at(-1)?.[4]?.minSeconds).toBe(332);
 });
 
 it('notifies the parent of restored and newly selected editions through its callback', async () => {
@@ -405,4 +413,69 @@ it('shows upstream spec filters and validates date ordering before requesting da
   await fireEvent.click(screen.getByRole('button', { name: 'Search compositions' }));
   expect(await screen.findByText('From date must not be after To date.')).toBeInTheDocument();
   expect(API.getCompRankings).not.toHaveBeenCalled();
+});
+
+it('takes edition order, icons, difficulties, classes and the API slug from the catalog edition', async () => {
+  window.history.replaceState(
+    {},
+    '',
+    '/?page=comp&edition=Custom%20Edition&raid=custom-raid&boss=custom-boss&compPage=1'
+  );
+  const { container } = render(CompRankingsPage, {
+    worldData: {
+      ...worldData,
+      classes: [
+        ...(worldData.classes ?? []),
+        { id: 3, name: 'Hunter', nameSlug: 'hunter', color: '#abd473', maskId: 4 }
+      ],
+      specs: [
+        ...(worldData.specs ?? []),
+        {
+          id: 253,
+          name: 'Beast Mastery',
+          nameSlug: 'beast-mastery',
+          fullName: 'Beast Mastery Hunter',
+          fullNameSlug: 'beast-mastery-hunter',
+          roleId: 3,
+          classId: 3
+        }
+      ]
+    },
+    selectedVersion: 'Custom Edition',
+    raidCatalog: {
+      editions: CUSTOM_EDITIONS,
+      instances: {
+        'custom-catalog': [
+          {
+            zoneId: 9001,
+            slug: 'custom-raid',
+            name: 'Custom Raid',
+            edition: 'custom-catalog',
+            phase: 1,
+            isAvailable: true,
+            bosses: [{ id: 9101, name: 'Custom Boss', slug: 'custom-boss', mapped: false }]
+          }
+        ]
+      }
+    }
+  });
+
+  expectEditionSelector(container, CUSTOM_EDITIONS, CUSTOM_EDITION_ORDER, 'Custom Edition');
+  const difficulty = await screen.findByRole('combobox', { name: 'Difficulty' });
+  expect(
+    Array.from((difficulty as HTMLSelectElement).options).map((option) => option.text)
+  ).toEqual(['Story', 'Ascended']);
+  expect(difficulty).toHaveValue('9');
+  expect(screen.getByLabelText('Holy Paladin count')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Beast Mastery Hunter count')).not.toBeInTheDocument();
+  await waitFor(() =>
+    expect(API.getCompRankings).toHaveBeenCalledWith(
+      'custom-boss',
+      [],
+      [],
+      'custom-api',
+      expect.objectContaining({ encounterId: 9101, zoneId: 9001, difficultyId: 9 }),
+      expect.any(AbortSignal)
+    )
+  );
 });

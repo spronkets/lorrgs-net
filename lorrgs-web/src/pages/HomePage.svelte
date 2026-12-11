@@ -17,18 +17,19 @@
   import RaidBossSelectors from '../lib/components/RaidBossSelectors.svelte';
   import RankingsList from '../lib/components/RankingsList.svelte';
   import SpecSelector from '../lib/components/SpecSelector.svelte';
-  import { getVersionIconUrl } from '../lib/selectionIcons';
   import {
-    DISABLED_EDITION_OPTIONS,
-    EDITION_OPTIONS,
     getApiEditionSlug,
     getAvailableSpecsForVersion,
+    getDefaultDifficultyId,
+    getDifficultyOptions,
+    getEditionIconUrl,
+    getEditionOptions,
     groupRaidsByPhase,
     getRaidBossOptions,
     getRaidsForEdition
   } from '../lib/raidCatalog';
   import type { RaidCatalog } from '../lib/models/RaidCatalog';
-  import { toKillTimeInput } from '../lib/rankingUtils';
+  import { appendRankingWindow, toKillTimeInput } from '../lib/rankingUtils';
 
   export let worldData: WorldDataSnapshot = {
     roles: [],
@@ -49,6 +50,57 @@
   let rankingsLoading = false;
   let rankingsError = '';
   let lastRankingsRequestKey = '';
+  let rankingsLoadingMore = false;
+  let rankingsLoadMoreError = '';
+
+  /**
+   * Rankings are shown 10 at a time: each shown row costs Warcraft Logs rankings points (its
+   * percentile lookup), and the backend looks up percentiles in batches of 10, so each window
+   * fills exactly one cached batch.
+   */
+  const RANKINGS_PAGE_SIZE = 10;
+
+  function specRankingQueryOptions(offset: number) {
+    return {
+      zoneId: selectedZoneId || undefined,
+      encounterId: selectedEncounterId || undefined,
+      className: selectedClassMeta?.name || undefined,
+      specName: selectedSpecMeta?.name || undefined,
+      difficultyId: selectedDifficultyId || undefined,
+      serverRegion: rankingFilters.region || undefined,
+      includeOtherPlayers: false,
+      offset,
+      limit: RANKINGS_PAGE_SIZE
+    };
+  }
+
+  async function loadMoreRankings() {
+    const current = rankings;
+    const offset = current?.nextOffset;
+    if (!current || typeof offset !== 'number' || rankingsLoadingMore) return;
+    const requestKey = lastRankingsRequestKey;
+    rankingsLoadingMore = true;
+    rankingsLoadMoreError = '';
+    try {
+      const next = await API.getSpecRankings(
+        selectedSpec,
+        selectedBoss,
+        selectedDifficulty,
+        selectedMetric,
+        selectedEditionSlug,
+        specRankingQueryOptions(offset)
+      );
+      // Drop the window if the selection changed while it loaded.
+      if (requestKey === lastRankingsRequestKey && rankings === current)
+        rankings = appendRankingWindow(current, next);
+    } catch (err: unknown) {
+      if (requestKey === lastRankingsRequestKey)
+        rankingsLoadMoreError =
+          err instanceof Error ? err.message : 'Failed to load more rankings.';
+    } finally {
+      rankingsLoadingMore = false;
+    }
+  }
   let hasHydratedQuery = false;
   let linkedReport: RankingReport | null = null;
   let linkedEncounterKey = '';
@@ -78,13 +130,16 @@
       if (!code || !Number.isSafeInteger(fightId) || fightId <= 0)
         throw new Error('A linked boss reference requires a report code and a positive fight ID.');
       const reportCode = parseReportCodes(code)[0];
-      const overview = readReportOverview(await API.lookupReport(reportCode, linkedController.signal));
+      const overview = readReportOverview(
+        await API.lookupReport(reportCode, linkedController.signal)
+      );
       if (linkedController.signal.aborted) return;
       const fight = overview.fights.find((entry) => entry.id === fightId);
       if (!fight) throw new Error('The linked boss fight was not found in this report.');
-      const raid = raids.find((entry) =>
-        entry.isAvailable !== false &&
-        getRaidBossOptions(entry).some((boss) => boss.id === fight.encounterID)
+      const raid = raids.find(
+        (entry) =>
+          entry.isAvailable !== false &&
+          getRaidBossOptions(entry).some((boss) => boss.id === fight.encounterID)
       );
       const boss = getRaidBossOptions(raid).find((entry) => entry.id === fight.encounterID);
       if (!raid || !boss)
@@ -96,31 +151,18 @@
       linkedEncounterKey = `${selectedVersion}|${selectedRaid}|${selectedBoss}`;
     } catch (failure) {
       if (linkedController.signal.aborted) return;
-      linkedReportError = failure instanceof Error ? failure.message : 'Unable to load linked boss reference.';
+      linkedReportError =
+        failure instanceof Error ? failure.message : 'Unable to load linked boss reference.';
       console.error('Linked boss reference failed:', failure);
     } finally {
       if (!linkedController.signal.aborted) linkedReportLoading = false;
     }
   }
 
-  const versionOrder = EDITION_OPTIONS;
-  const versions = versionOrder;
-  const difficultyOptionsFor = (version: string) =>
-    version === 'Retail'
-      ? [
-          { value: 2, label: 'LFR' },
-          { value: 3, label: 'Normal' },
-          { value: 4, label: 'Heroic' },
-          { value: 5, label: 'Mythic' }
-        ]
-      : version === 'Mists of Pandaria'
-        ? [
-            { value: 2, label: 'LFR' },
-            { value: 3, label: 'Normal' },
-            { value: 4, label: 'Heroic' }
-          ]
-        : [{ value: 3, label: 'Normal' }];
-  const defaultDifficultyIdFor = (version: string) => (version === 'Retail' ? 5 : 3);
+  $: versions = getEditionOptions(raidCatalog);
+  function getVersionIconUrl(version: string) {
+    return getEditionIconUrl(raidCatalog, version);
+  }
 
   $: raids = getRaidsForEdition(raidCatalog, selectedVersion);
   $: if ((!selectedVersion || !versions.includes(selectedVersion)) && versions.length) {
@@ -140,9 +182,9 @@
     };
   });
   $: selectedBossIconName = bossOptions.find((boss) => boss.slug === selectedBoss)?.iconName;
-  $: difficultyOptions = difficultyOptionsFor(selectedVersion);
+  $: difficultyOptions = getDifficultyOptions(raidCatalog, selectedVersion);
   $: if (!difficultyOptions.some((option) => option.value === selectedDifficultyId)) {
-    selectedDifficultyId = defaultDifficultyIdFor(selectedVersion);
+    selectedDifficultyId = getDefaultDifficultyId(raidCatalog, selectedVersion);
   }
 
   $: if (
@@ -156,7 +198,11 @@
     selectedBoss = '';
   }
 
-  $: versionSpecs = getAvailableSpecsForVersion(worldData.specs || [], selectedVersion);
+  $: versionSpecs = getAvailableSpecsForVersion(
+    worldData.specs || [],
+    raidCatalog,
+    selectedVersion
+  );
   $: classesById = new Map((worldData.classes || []).map((cls) => [Number(cls.id), cls]));
   $: rolesById = new Map((worldData.roles || []).map((role) => [Number(role.id), role]));
   $: selectedSpecMeta = versionSpecs.find((spec) => spec.fullNameSlug === selectedSpec);
@@ -170,7 +216,7 @@
   $: selectedClassMeta = selectedSpecMeta ? getSpecClass(selectedSpecMeta) : null;
   $: selectedBossMeta = bosses.find((boss) => boss.slug === selectedBoss);
   $: selectedWorldBoss = (worldData.bosses || []).find((boss) => boss.nameSlug === selectedBoss);
-  $: selectedEditionSlug = getApiEditionSlug(selectedVersion);
+  $: selectedEditionSlug = getApiEditionSlug(raidCatalog, selectedVersion);
   $: selectedMetric = selectedSpecMeta ? resolveMetricForSpec(selectedSpecMeta) : 'dps';
   $: selectedDifficulty =
     difficultyOptions.find((option) => option.value === selectedDifficultyId)?.label || 'Normal';
@@ -181,7 +227,7 @@
   }
 
   function selectVersion(version: string) {
-    if (selectedVersion === version || DISABLED_EDITION_OPTIONS.includes(version)) return;
+    if (selectedVersion === version) return;
     selectedVersion = version;
     selectedRaid = '';
     selectedBoss = '';
@@ -238,7 +284,9 @@
     if (querySpec) {
       selectedSpec = querySpec;
     }
-    const queryDifficulty = Number(params.get('difficultyId') ?? defaultDifficultyIdFor(selectedVersion));
+    const queryDifficulty = Number(
+      params.get('difficultyId') ?? getDefaultDifficultyId(raidCatalog, selectedVersion)
+    );
     if (Number.isInteger(queryDifficulty)) {
       selectedDifficultyId = queryDifficulty;
     }
@@ -295,9 +343,11 @@
 
     if (rankingFilters.region) url.searchParams.set('region', rankingFilters.region);
     else url.searchParams.delete('region');
-    if (rankingFilters.minDuration) url.searchParams.set('killtime_min', rankingFilters.minDuration);
+    if (rankingFilters.minDuration)
+      url.searchParams.set('killtime_min', rankingFilters.minDuration);
     else url.searchParams.delete('killtime_min');
-    if (rankingFilters.maxDuration) url.searchParams.set('killtime_max', rankingFilters.maxDuration);
+    if (rankingFilters.maxDuration)
+      url.searchParams.set('killtime_max', rankingFilters.maxDuration);
     else url.searchParams.delete('killtime_max');
     if (rankingFilters.fromDate) url.searchParams.set('fromDate', rankingFilters.fromDate);
     else url.searchParams.delete('fromDate');
@@ -335,6 +385,7 @@
     lastRankingsRequestKey = requestKey;
     rankingsLoading = true;
     rankingsError = '';
+    rankingsLoadMoreError = '';
 
     if (!selectedZoneId) {
       rankings = null;
@@ -350,15 +401,7 @@
         selectedDifficulty,
         selectedMetric,
         selectedEditionSlug,
-        {
-          zoneId: selectedZoneId || undefined,
-          encounterId: selectedEncounterId || undefined,
-          className: selectedClassMeta?.name || undefined,
-          specName: selectedSpecMeta?.name || undefined,
-          difficultyId: selectedDifficultyId || undefined,
-          serverRegion: rankingFilters.region || undefined,
-          includeOtherPlayers: false
-        }
+        specRankingQueryOptions(0)
       );
     } catch (err: unknown) {
       rankings = null;
@@ -391,7 +434,8 @@
   }
 
   $: if (
-    hasHydratedQuery && (linkedReport || linkedReportError) &&
+    hasHydratedQuery &&
+    (linkedReport || linkedReportError) &&
     linkedEncounterKey !== `${selectedVersion}|${selectedRaid}|${selectedBoss}`
   ) {
     linkedReport = null;
@@ -425,13 +469,7 @@
   {/if}
   <section class="edition-filter" aria-label="Edition selection">
     <h3 class="edition-label">Edition</h3>
-    <EditionSelector
-      versions={versions}
-      {selectedVersion}
-      disabledVersions={DISABLED_EDITION_OPTIONS}
-      {getVersionIconUrl}
-      onselect={selectVersion}
-    />
+    <EditionSelector {versions} {selectedVersion} {getVersionIconUrl} onselect={selectVersion} />
   </section>
   <section class="spec-filters" aria-label="Specialization selection">
     <SpecSelector
@@ -455,8 +493,8 @@
       bossPlaceholder="— choose a boss —"
     />
     {#if difficultyOptions.length > 1}
-      <label class="difficulty-control"
-        >Difficulty
+      <label class="difficulty-control">
+        Difficulty
         <select bind:value={selectedDifficultyId} aria-label="Difficulty">
           {#each difficultyOptions as option (option.value)}
             <option value={option.value}>{option.label}</option>
@@ -478,6 +516,9 @@
       bossIconName={selectedBossIconName}
       initialFilters={rankingFilters}
       initialSort={rankingSort}
+      loadingMore={rankingsLoadingMore}
+      loadMoreError={rankingsLoadMoreError}
+      onLoadMore={loadMoreRankings}
     />
   {:else if selectedBoss && selectedSpec && lastRankingsRequestKey}
     <Alert>No rankings found for this selection</Alert>

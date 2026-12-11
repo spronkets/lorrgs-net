@@ -110,8 +110,9 @@
           type="button"
           aria-pressed={preset === option.key}
           onclick={() => (preset = preset === option.key ? 'None' : option.key)}
-          ><img src={option.icon} alt="" />{option.label}</button
         >
+          <img src={option.icon} alt="" />{option.label}
+        </button>
       {/each}
     </div>
     <button
@@ -120,8 +121,10 @@
       data-outline="true"
       data-size="small"
       type="button"
-      onclick={() => (preset = 'None')}>Clear spells</button
+      onclick={() => (preset = 'None')}
     >
+      Clear spells
+    </button>
   </div>
   <div class="spell-group-row">
     {#each spellGroups as group (group.label)}
@@ -141,8 +144,10 @@
           aria-label={`Toggle ${group.label}`}
           aria-pressed={group.spells.every((spell) => !hidden.has(spell.id))}
           onclick={() => toggleGroup(group.spells.map((spell) => spell.id))}
-          title={`Show / hide ${group.label}`}>{group.label}</button
+          title={`Show / hide ${group.label}`}
         >
+          {group.label}
+        </button>
         <div class="spell-buttons">
           {#each group.spells as spell (spell.id)}
             {@const appearance = spellAppearance(spell, castSpellIds.has(spell.id))}

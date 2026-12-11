@@ -31,4 +31,9 @@ public sealed record GetSpecRankingRequest(
     [property: FromQuery(Name = "includeCombatantInfo")]
     [property: DefaultValue(false)] bool IncludeCombatantInfo = false,
     [property: FromQuery(Name = "includeOtherPlayers")]
-    [property: DefaultValue(true)] bool IncludeOtherPlayers = true);
+    [property: DefaultValue(true)] bool IncludeOtherPlayers = true,
+    /// <summary>First report (rank order, 0-based) to return from the Warcraft Logs page.</summary>
+    [property: FromQuery(Name = "offset")]
+    [property: DefaultValue(0)] int Offset = 0,
+    /// <summary>Reports to return (1-100); omit for the whole page. Only returned reports get per-report lookups.</summary>
+    [property: FromQuery(Name = "limit")] int? Limit = null);

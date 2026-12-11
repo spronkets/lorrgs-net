@@ -23,8 +23,9 @@
     >
       <option value="">{placeholder}</option>
       {#each versions as version (version)}
-        <option value={'' + version} disabled={disabledVersions.includes(version)}>{version}</option
-        >
+        <option value={'' + version} disabled={disabledVersions.includes(version)}>
+          {version}
+        </option>
       {/each}
     </select>
   </div>

@@ -82,13 +82,15 @@
       data-size="small"
       type="button"
       aria-label="Close copy note"
-      onclick={() => dialog.close()}>Close</button
+      onclick={() => dialog.close()}
     >
+      Close
+    </button>
   </header>
   <p class="source">{timeline.playerName} · {bossName || fight?.name || 'Boss'}</p>
   <div class="options">
-    <label
-      >Target
+    <label>
+      Target
       <select bind:value={target}>
         <option value="name">Player Name</option>
         <option value="spec">Player Spec</option>
@@ -132,8 +134,10 @@
         data-size="small"
         type="button"
         aria-pressed={format === 'mrt'}
-        onclick={() => (format = 'mrt')}>MRT</button
+        onclick={() => (format = 'mrt')}
       >
+        MRT
+      </button>
       <button
         class={['button', ['copy-note-dialog-button']]}
         data-tone={(format === 'nsrt') === true || (format === 'nsrt') === 'true'
@@ -143,8 +147,10 @@
         data-size="small"
         type="button"
         aria-pressed={format === 'nsrt'}
-        onclick={() => (format = 'nsrt')}>NSRT</button
+        onclick={() => (format = 'nsrt')}
       >
+        NSRT
+      </button>
     </fieldset>
     <label class="dynamic">
       <input type="checkbox" bind:checked={dynamic} disabled={!hasPhases} />
@@ -188,8 +194,10 @@
       data-size="small"
       type="button"
       disabled={Boolean(note.error)}
-      onclick={copy}>Copy to clipboard</button
+      onclick={copy}
     >
+      Copy to clipboard
+    </button>
   </footer>
   <p class="hint">Only casts for spells currently shown in the timeline are included.</p>
   <Alert variant="warning" compact>

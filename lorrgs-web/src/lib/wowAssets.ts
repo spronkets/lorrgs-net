@@ -20,7 +20,10 @@ export function getRoleIconUrl(roleSlug: string): string {
   return `${WOW_ASSET_BASE}/roles/${normalizeSlug(roleSlug)}.jpg`;
 }
 
-const classRoleSpecs: Record<number, { classSlug: string; Damage: string[]; Tank?: string; Healing?: string }> = {
+const classRoleSpecs: Record<
+  number,
+  { classSlug: string; Damage: string[]; Tank?: string; Healing?: string }
+> = {
   1: { classSlug: 'warrior', Damage: ['arms', 'fury'], Tank: 'protection' },
   2: { classSlug: 'paladin', Damage: ['retribution'], Tank: 'protection', Healing: 'holy' },
   3: { classSlug: 'hunter', Damage: ['beast-mastery', 'marksmanship', 'survival'] },
@@ -31,21 +34,26 @@ const classRoleSpecs: Record<number, { classSlug: string; Damage: string[]; Tank
   8: { classSlug: 'mage', Damage: ['arcane', 'fire', 'frost'] },
   9: { classSlug: 'warlock', Damage: ['affliction', 'demonology', 'destruction'] },
   10: { classSlug: 'monk', Damage: ['windwalker'], Tank: 'brewmaster', Healing: 'mistweaver' },
-  11: { classSlug: 'druid', Damage: ['balance', 'feral'], Tank: 'guardian', Healing: 'restoration' },
+  11: {
+    classSlug: 'druid',
+    Damage: ['balance', 'feral'],
+    Tank: 'guardian',
+    Healing: 'restoration'
+  },
   12: { classSlug: 'demon-hunter', Damage: ['havoc', 'devourer'], Tank: 'vengeance' },
   13: { classSlug: 'evoker', Damage: ['devastation', 'augmentation'], Healing: 'preservation' }
 };
 
 export function getClassSlugForSpec(specSlug: string | undefined): string | undefined {
-  return Object.values(classRoleSpecs).find(({ classSlug }) =>
-    specSlug?.endsWith(`-${classSlug}`)
-  )?.classSlug;
+  return Object.values(classRoleSpecs).find(({ classSlug }) => specSlug?.endsWith(`-${classSlug}`))
+    ?.classSlug;
 }
 
 export function getClassRoleIconUrl(classId: number, role: 'Damage' | 'Tank' | 'Healing'): string {
   const entry = classRoleSpecs[classId];
   const spec = role === 'Damage' ? entry?.Damage[0] : entry?.[role];
-  return spec ? getSpecIconUrl(entry.classSlug, spec)
+  return spec
+    ? getSpecIconUrl(entry.classSlug, spec)
     : getRoleIconUrl(role === 'Damage' ? 'mdps' : role === 'Healing' ? 'heal' : 'tank');
 }
 
@@ -59,7 +67,13 @@ export function getClassSpellRoles(classId: number, edition: string) {
     ...damage.map((spec) => ({
       role: 'Damage' as const,
       spec,
-      label: damage.length === 1 ? 'Damage' : spec.split('-').map((part) => part[0].toUpperCase() + part.slice(1)).join(' '),
+      label:
+        damage.length === 1
+          ? 'Damage'
+          : spec
+              .split('-')
+              .map((part) => part[0].toUpperCase() + part.slice(1))
+              .join(' '),
       icon: getSpecIconUrl(entry.classSlug, spec)
     })),
     ...(['Tank', 'Healing'] as const).flatMap((role) => {

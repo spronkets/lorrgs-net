@@ -21,11 +21,13 @@ export type TimelineEvent = {
   healthBeforeIsPreviousSnapshot?: boolean;
   displayBelow?: boolean;
   isManaDrain?: boolean;
-  castResults?: {
-    targetId: number;
-    targetName: string;
-    kind: 'heal' | 'damage' | 'mana-returned';
-    amount: number;
-    outcome?: string | null;
-  }[] | null;
+  castResults?:
+    | {
+        targetId: number;
+        targetName: string;
+        kind: 'heal' | 'damage' | 'mana-returned';
+        amount: number;
+        outcome?: string | null;
+      }[]
+    | null;
 };

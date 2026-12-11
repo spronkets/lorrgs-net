@@ -65,11 +65,7 @@ $colors: (
 @mixin text-color($accent: var(--class-accent)) {
   color: oklch(
     from
-      color-mix(
-        in srgb,
-        #{$accent} var(--class-text-share, 55%),
-        var(--class-text-shade, #172433)
-      )
+      color-mix(in srgb, #{$accent} var(--class-text-share, 55%), var(--class-text-shade, #172433))
       min(l, var(--class-text-ceiling, 0.49)) c h
   );
 }

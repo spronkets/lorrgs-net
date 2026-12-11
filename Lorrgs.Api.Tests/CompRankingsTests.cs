@@ -294,6 +294,26 @@ public sealed class CompRankingsTests : IDisposable
         Assert.Equal(2, handler.GraphQlRequests);
     }
 
+    [Fact]
+    public async Task UnrankedPlaceholderIsReadAsNoRankRatherThanFailingTheKill()
+    {
+        // Real Forever Onyxia response shape: no best rank yet is sent as "-".
+        var roster = System.Text.Json.Nodes.JsonNode.Parse(Roster(7))!;
+        roster["data"]!["reportData"]!["report"]!["damageRankings"] =
+            System.Text.Json.Nodes.JsonNode.Parse(
+                """{"data":[{"fightID":7,"speed":{"rank":165,"best":"-","totalParses":557,"rankPercent":70},"execution":{"rank":"-","best":"-","totalParses":557,"rankPercent":18}}]}""");
+        using var handler = new QueueHandler(roster.ToJsonString());
+
+        var report = await Service(handler).LoadDetailsAsync("ReportA", 7, "anniversary", false, default);
+
+        var fight = Assert.Single(report.Fights);
+        Assert.Equal(165, fight.Speed!.Rank);
+        Assert.Null(fight.Speed.Best);
+        Assert.Equal(557, fight.Speed.TotalParses);
+        Assert.Null(fight.Execution!.Rank);
+        Assert.Equal(18, fight.Execution.RankPercent);
+    }
+
     [Theory]
     [InlineData("\"invalid\"")]
     [InlineData("2147483648")]
@@ -428,6 +448,33 @@ public sealed class CompRankingsTests : IDisposable
         Assert.Equal(88.5, players[1].ParsePercentile);
         Assert.Equal(0, players[2].ParsePercentile);
         Assert.Null(players[3].ParsePercentile);
+    }
+
+    [Fact]
+    public void PlayersCarryTheirWarcraftLogsRankAlongsideTheParse()
+    {
+        // Real Forever Onyxia shapes: exact ("151"), approximate ("~515") and unreadable ranks.
+        using var metadata = JsonDocument.Parse("""
+            {"damageRankings":{"data":[{"fightID":7,"roles":{"dps":{"characters":[
+              {"name":"Exact","class":"Hunter","rank":151,"totalParses":1841,"rankPercent":91},
+              {"name":"Approx","class":"Hunter","rank":"~515","totalParses":1841,"rankPercent":72},
+              {"name":"Odd","class":"Hunter","rank":"soon","rankPercent":40}
+            ]}}}]}}
+            """);
+        var players = new List<RankingPlayer>
+        {
+            new() { Name = "Exact", ClassId = 3, SpecSlug = "beast-mastery-hunter", RoleCode = "rdps" },
+            new() { Name = "Approx", ClassId = 3, SpecSlug = "beast-mastery-hunter", RoleCode = "rdps" },
+            new() { Name = "Odd", ClassId = 3, SpecSlug = "beast-mastery-hunter", RoleCode = "rdps" }
+        };
+
+        Service(new QueueHandler()).ApplyParsePercentiles(players, metadata.RootElement, 7);
+
+        Assert.Equal((91d, 151, false, 1841), (players[0].ParsePercentile, players[0].ParseRank, players[0].ParseRankApproximate, players[0].ParseTotal));
+        Assert.Equal((72d, 515, true, 1841), (players[1].ParsePercentile, players[1].ParseRank, players[1].ParseRankApproximate, players[1].ParseTotal));
+        Assert.Equal(40, players[2].ParsePercentile);
+        Assert.Null(players[2].ParseRank);
+        Assert.Null(players[2].ParseTotal);
     }
 
     [Fact]

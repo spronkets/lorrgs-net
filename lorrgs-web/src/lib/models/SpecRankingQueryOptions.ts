@@ -13,4 +13,8 @@ export type SpecRankingQueryOptions = {
   externalBuffs?: string;
   includeCombatantInfo?: boolean;
   includeOtherPlayers?: boolean;
+  /** First ranked report to return (0-based). */
+  offset?: number;
+  /** Reports to return; only these get the per-report Warcraft Logs lookups. */
+  limit?: number;
 };

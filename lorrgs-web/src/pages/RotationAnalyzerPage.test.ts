@@ -255,7 +255,13 @@ it('renders phase-aware rotation summaries with per-phase cooldown windows', asy
     notes: ['Phase-aware rotation summary generated across 2 phases.'],
     abilitySummary: [],
     damageSummary: [
-      { spellId: 31884, ability: 'Spell:31884', totalDamage: 125000, hitCount: 2, sharePercent: 18.4 }
+      {
+        spellId: 31884,
+        ability: 'Spell:31884',
+        totalDamage: 125000,
+        hitCount: 2,
+        sharePercent: 18.4
+      }
     ],
     phaseSummaries: [
       {
@@ -283,6 +289,7 @@ it('renders phase-aware rotation summaries with per-phase cooldown windows', asy
     ]
   });
   vi.mocked(WorldDataApi.getSpell).mockResolvedValue({
+    id: 31884,
     name: 'Avenging Wrath',
     icon: 'spell_holy_avenginewrath',
     type: ''
@@ -334,7 +341,9 @@ it('renders tank throughput labels and metadata-backed spell rows without extra 
   });
 
   await fireEvent.click(screen.getByRole('button', { name: 'Analyze Rotation' }));
-  expect(await screen.findByRole('heading', { name: 'Top Damage Contribution' })).toBeInTheDocument();
+  expect(
+    await screen.findByRole('heading', { name: 'Top Damage Contribution' })
+  ).toBeInTheDocument();
   expect(screen.getByText('Top damage:')).toBeInTheDocument();
   expect(screen.getAllByText('Rebirth (#20484)').length).toBeGreaterThan(0);
   expect(WorldDataApi.getSpell).not.toHaveBeenCalled();

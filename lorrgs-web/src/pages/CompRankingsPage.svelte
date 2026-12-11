@@ -14,9 +14,11 @@
   import type { CompRankingData } from '../lib/models/CompRankingData';
   import type { WorldDataSnapshot } from '../lib/models/WorldDataSnapshot';
   import {
-    EDITION_OPTIONS,
     getApiEditionSlug,
     getAvailableSpecsForVersion,
+    getDefaultDifficultyId,
+    getDifficultyOptions,
+    getEditionOptions,
     getRaidBossOptions,
     getRaidsForEdition
   } from '../lib/raidCatalog';
@@ -26,9 +28,8 @@
 
   export let worldData: WorldDataSnapshot = {};
   export let raidCatalog: RaidCatalog = { editions: [], instances: {} };
-  export let selectedVersion = 'Retail';
+  export let selectedVersion = '';
   export let oneditionchange: ((_version: string) => void) | undefined = undefined;
-  const versions = EDITION_OPTIONS;
   const operators = [
     { value: 'eq', label: '=' },
     { value: 'lt', label: '<' },
@@ -37,22 +38,6 @@
     { value: 'gte', label: '≥' }
   ];
   const rankingRegions = ['', 'us', 'eu', 'kr', 'tw', 'cn'] as const;
-  const difficultyOptionsFor = (version: string) =>
-    version === 'Retail'
-      ? [
-          { value: 2, label: 'LFR' },
-          { value: 3, label: 'Normal' },
-          { value: 4, label: 'Heroic' },
-          { value: 5, label: 'Mythic' }
-        ]
-      : version === 'Mists of Pandaria'
-        ? [
-            { value: 2, label: 'LFR' },
-            { value: 3, label: 'Normal' },
-            { value: 4, label: 'Heroic' }
-          ]
-        : [{ value: 3, label: 'Normal' }];
-  const defaultDifficultyFor = (version: string) => (version === 'Retail' ? 5 : 3);
   let nextId = 0;
   let filters: Filter[] = [];
   let selectedRaid = '';
@@ -89,15 +74,22 @@
     iconName: worldData.bosses?.find((entry) => entry.nameSlug === boss.slug)?.icon
   }));
   $: boss = bosses.find((item) => item.slug === selectedBoss);
-  $: difficultyOptions = difficultyOptionsFor(selectedVersion);
+  $: difficultyOptions = getDifficultyOptions(raidCatalog, selectedVersion);
   $: if (!difficultyOptions.some((option) => option.value === difficultyId)) {
-    difficultyId = defaultDifficultyFor(selectedVersion);
+    difficultyId = getDefaultDifficultyId(raidCatalog, selectedVersion);
   }
-  $: versionSpecs = getAvailableSpecsForVersion(worldData.specs ?? [], selectedVersion);
+  $: versionSpecs = getAvailableSpecsForVersion(
+    worldData.specs ?? [],
+    raidCatalog,
+    selectedVersion
+  );
   $: rolesById = new Map((worldData.roles ?? []).map((role) => [Number(role.id), role]));
   $: groupedVersionSpecs = buildGroupedSpecs(versionSpecs);
   $: unmatchedSpecFilters = filters
-    .filter((filter) => filter.type === 'spec' && !versionSpecs.some((spec) => spec.fullNameSlug === filter.key))
+    .filter(
+      (filter) =>
+        filter.type === 'spec' && !versionSpecs.some((spec) => spec.fullNameSlug === filter.key)
+    )
     .filter((filter, index, list) => list.findIndex((item) => item.key === filter.key) === index);
   $: selection = `${selectedVersion}:${selectedRaid}:${selectedBoss}:${difficultyId}`;
   $: invalidateSelection(selection);
@@ -122,7 +114,7 @@
     selectedVersion = version;
     selectedRaid = '';
     selectedBoss = '';
-    difficultyId = defaultDifficultyFor(version);
+    difficultyId = getDefaultDifficultyId(raidCatalog, version);
     filters = [];
     oneditionchange?.(version);
   }
@@ -185,21 +177,22 @@
   function hydrate() {
     const params = new URLSearchParams(window.location.search);
     const version = params.get('edition');
-    if (version && versions.includes(version)) {
+    if (version && getEditionOptions(raidCatalog).includes(version)) {
       selectedVersion = version;
       oneditionchange?.(version);
     }
     selectedRaid = params.get('raid') ?? '';
     selectedBoss = params.get('boss') ?? '';
-    difficultyId = Number(params.get('difficultyId') ?? (selectedVersion === 'Retail' ? 5 : 3));
+    difficultyId = Number(
+      params.get('difficultyId') ?? getDefaultDifficultyId(raidCatalog, selectedVersion)
+    );
     page = Number(params.get('compPage') ?? 1);
     minTime = toKillTimeInput(params.get('killtime_min') ?? '');
     maxTime = toKillTimeInput(params.get('killtime_max') ?? '');
     region = params.get('region') ?? '';
     fromDate = params.get('fromDate') ?? '';
     toDate = params.get('toDate') ?? '';
-    sort =
-      (params.get('sort') as 'rank' | 'performance' | 'duration' | 'date' | null) ?? 'rank';
+    sort = (params.get('sort') as 'rank' | 'performance' | 'duration' | 'date' | null) ?? 'rank';
     if (!['rank', 'performance', 'duration', 'date'].includes(sort)) sort = 'rank';
     filters = (['role', 'spec'] as const).flatMap((type) =>
       params
@@ -309,7 +302,7 @@
         selectedBoss,
         expressions('role'),
         expressions('spec'),
-        getApiEditionSlug(selectedVersion),
+        getApiEditionSlug(raidCatalog, selectedVersion),
         {
           encounterId: boss.id ?? 0,
           zoneId: raid.zoneId,
@@ -378,8 +371,8 @@
         oneditionchange={editionChanged}
       />
       {#if difficultyOptions.length > 1}
-        <label class="difficulty-control"
-          >Difficulty
+        <label class="difficulty-control">
+          Difficulty
           <select bind:value={difficultyId} aria-label="Difficulty">
             {#each difficultyOptions as option (option.value)}
               <option value={option.value}>{option.label}</option>
@@ -402,8 +395,9 @@
               aria-label={regionOption ? `Region ${regionOption.toUpperCase()}` : 'All regions'}
               aria-pressed={region === regionOption}
               onclick={() => (region = regionOption)}
-              >{regionOption ? regionOption.toUpperCase() : 'All'}</button
             >
+              {regionOption ? regionOption.toUpperCase() : 'All'}
+            </button>
           {/each}
         </fieldset>
         <fieldset class="filter-group duration-filter">
@@ -466,8 +460,8 @@
             </div>
           </div>
         </fieldset>
-        <label
-          >Sort by
+        <label>
+          Sort by
           <select bind:value={sort}>
             <option value="rank">Original rank</option>
             <option value="performance">Performance (highest)</option>
@@ -488,8 +482,10 @@
             fromDate = '';
             toDate = '';
             sort = 'rank';
-          }}>Reset filters</button
+          }}
         >
+          Reset filters
+        </button>
       </div>
     </section>
     {#snippet countControl(
@@ -506,11 +502,11 @@
         {#each countFilters(type, key, filters) as filter (filter.id)}
           <div class="form-field">
             <div class="input-frame affixed compact">
-              <span class="prefix"
-                ><span class="filter-identity" title={label}>
+              <span class="prefix">
+                <span class="filter-identity" title={label}>
                   {#if icon}<img src={icon} alt="" />{:else}<span>{shortLabel}</span>{/if}
-                </span></span
-              ><input
+                </span>
+              </span><input
                 id={`comp-${type}-${key}-${filter.id}`}
                 class="input compact"
                 aria-label={`${label} count`}
@@ -521,8 +517,8 @@
                 placeholder="Any"
                 value={filter.count ?? ''}
                 oninput={(event) => updateCount(type, key, filter.id, event.currentTarget.value)}
-              /><span class="suffix"
-                ><select
+              /><span class="suffix">
+                <select
                   class="comparison"
                   aria-label={`${label} comparison`}
                   value={filter.op}
@@ -532,10 +528,11 @@
                       item.id === filter.id ? { ...item, op: event.currentTarget.value } : item
                     ))}
                 >
-                  {#each operators as op (op.value)}<option value={op.value}>{op.label}</option
-                    >{/each}
-                </select></span
-              >
+                  {#each operators as op (op.value)}<option value={op.value}>
+                      {op.label}
+                    </option>{/each}
+                </select>
+              </span>
             </div>
           </div>
         {/each}
@@ -586,8 +583,10 @@
           type="button"
           onclick={() => {
             filters = [];
-          }}>Clear composition filters</button
+          }}
         >
+          Clear composition filters
+        </button>
       </div>
     </section>
     <div class="actions">
@@ -597,16 +596,20 @@
         data-outline="false"
         data-size="small"
         type="submit"
-        disabled={!selectedBoss}>Search compositions</button
+        disabled={!selectedBoss}
       >
+        Search compositions
+      </button>
       {#if loading}<button
           class={['button', ['comp-rankings-page-button']]}
           data-tone="secondary"
           data-outline="true"
           data-size="small"
           type="button"
-          onclick={invalidate}>Cancel</button
-        >{/if}
+          onclick={invalidate}
+        >
+          Cancel
+        </button>{/if}
     </div>
   </form>
   {#if loading}<Spinner loadingText="Loading fight summaries…" />
@@ -617,7 +620,7 @@
       <CompRankingsResults
         {rankings}
         {worldData}
-        edition={getApiEditionSlug(selectedVersion)}
+        edition={getApiEditionSlug(raidCatalog, selectedVersion)}
         bossIconName={boss?.iconName}
         filters={appliedFilters}
         refresh={detailRefresh}

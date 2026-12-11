@@ -28,7 +28,8 @@
   let resolvedSpellIcons: Record<number, string | null> = {};
 
   function formatClock(secondsValue: unknown): string {
-    const seconds = typeof secondsValue === 'number' && Number.isFinite(secondsValue) ? secondsValue : 0;
+    const seconds =
+      typeof secondsValue === 'number' && Number.isFinite(secondsValue) ? secondsValue : 0;
     const rounded = Math.max(0, Math.round(seconds));
     const minutes = Math.floor(rounded / 60);
     const remainder = String(rounded % 60).padStart(2, '0');
@@ -67,7 +68,9 @@
     }
 
     const normalized = spellIds.filter((value): value is number => typeof value === 'number');
-    return normalized.length ? normalized.map((spellId) => spellLabelById(spellId)).join(', ') : 'None detected';
+    return normalized.length
+      ? normalized.map((spellId) => spellLabelById(spellId)).join(', ')
+      : 'None detected';
   }
 
   function parseSpellIdFromAbility(ability: unknown): number | null {
@@ -182,7 +185,8 @@
       const icon =
         row && typeof row === 'object' && 'icon' in row ? (row as { icon?: unknown }).icon : null;
       const normalizedName = typeof name === 'string' ? name.trim() : '';
-      const normalizedIcon = typeof icon === 'string' && icon.trim() ? spellIconUrl(icon.trim()) : null;
+      const normalizedIcon =
+        typeof icon === 'string' && icon.trim() ? spellIconUrl(icon.trim()) : null;
 
       namesFromMetadata[spellId] = normalizedName || `Spell ${spellId}`;
       iconsFromMetadata[spellId] = normalizedIcon;
@@ -198,7 +202,10 @@
     const entries = await Promise.all(
       unresolvedSpellIds.map(async (spellId) => {
         try {
-          const spell = (await WorldDataApi.getSpell(spellId, edition)) as { name?: string; icon?: string };
+          const spell = (await WorldDataApi.getSpell(spellId, edition)) as {
+            name?: string;
+            icon?: string;
+          };
           const name = typeof spell?.name === 'string' ? spell.name.trim() : '';
           const icon =
             typeof spell?.icon === 'string' && spell.icon.trim()
@@ -411,9 +418,9 @@
         Player
         <select bind:value={selectedSourceId}>
           {#each players as player (player.id)}
-            <option value={String(player.id)}
-              >{player.name}{player.subType ? ` [${player.subType}]` : ''}</option
-            >
+            <option value={String(player.id)}>
+              {player.name}{player.subType ? ` [${player.subType}]` : ''}
+            </option>
           {/each}
         </select>
       </label>
@@ -460,17 +467,27 @@
             <article class="phase-card">
               <header class="phase-card__header">
                 <span class="phase-badge">P{phaseSummary.phaseId}</span>
-                <span>{formatClock(phaseSummary.startSeconds)} - {formatClock(phaseSummary.endSeconds)}</span>
+                <span>
+                  {formatClock(phaseSummary.startSeconds)} - {formatClock(phaseSummary.endSeconds)}
+                </span>
                 <span>{phaseSummary.castsPerMinute} casts/min</span>
               </header>
-              <p class="phase-pattern">{phaseSummary.rotationPattern || 'No cast sequence detected.'}</p>
+              <p class="phase-pattern">
+                {phaseSummary.rotationPattern || 'No cast sequence detected.'}
+              </p>
               <p class="phase-meta">
                 Casts: {phaseSummary.castCount} · Duration: {phaseSummary.durationSeconds}s
               </p>
               <p class="phase-meta">
-                {throughputLabel}: {Number(phaseSummary.totalDamage || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                {throughputLabel}: {Number(phaseSummary.totalDamage || 0).toLocaleString(
+                  undefined,
+                  { maximumFractionDigits: 0 }
+                )}
               </p>
-              <p class="phase-meta"><strong>Cooldown windows:</strong> {cooldownLabels(phaseSummary.cooldownSpellIds)}</p>
+              <p class="phase-meta">
+                <strong>Cooldown windows:</strong>
+                {cooldownLabels(phaseSummary.cooldownSpellIds)}
+              </p>
               {#if phaseSummary.topDamageAbilities?.length}
                 <div class="phase-damage">
                   <strong>Top {throughput}:</strong>
@@ -482,7 +499,9 @@
                         {/if}
                         <span>{formatAbilityRowLabel(damageRow)}</span>
                         <span>
-                          {Number(damageRow.totalDamage || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                          {Number(damageRow.totalDamage || 0).toLocaleString(undefined, {
+                            maximumFractionDigits: 0
+                          })}
                           ({damageRow.sharePercent}%)
                         </span>
                       </li>
@@ -512,11 +531,9 @@
             </span>
             <span>{row.castCount}</span>
             <span>{row.sharePercent}%</span>
-            <span
-              >{row.medianIntervalSeconds
-                ? `${row.medianIntervalSeconds.toFixed(1)}s`
-                : 'N/A'}</span
-            >
+            <span>
+              {row.medianIntervalSeconds ? `${row.medianIntervalSeconds.toFixed(1)}s` : 'N/A'}
+            </span>
           </div>
         {/each}
       </div>
@@ -534,7 +551,9 @@
               {/if}
               {formatAbilityRowLabel(row)}
             </span>
-            <span>{Number(row.totalDamage || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+            <span>
+              {Number(row.totalDamage || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}
+            </span>
             <span>{row.sharePercent}%</span>
             <span>{row.hitCount}</span>
           </div>

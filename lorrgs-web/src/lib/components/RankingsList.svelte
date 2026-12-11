@@ -17,6 +17,9 @@
   export let bossIconName: string | undefined = undefined;
   export let initialFilters: RankingFilters | undefined = undefined;
   export let initialSort: RankingSort | undefined = undefined;
+  export let loadingMore = false;
+  export let loadMoreError = '';
+  export let onLoadMore: (() => void) | undefined = undefined;
 
   let filters: RankingFilters = emptyFilters();
   let sort: RankingSort = 'rank';
@@ -38,6 +41,17 @@
   $: apiReports = Array.isArray(rankings?.reports) ? rankings.reports : ([] as RankingReport[]);
   $: filterError = getRankingFilterError(filters);
   $: visibleReports = selectRankingReports(apiReports, filters, sort);
+  $: canLoadMore = typeof rankings?.nextOffset === 'number' && !!onLoadMore;
+  $: narrowsLoadedRows =
+    canLoadMore &&
+    (sort !== 'rank' ||
+      !!(
+        filters.region ||
+        filters.minDuration ||
+        filters.maxDuration ||
+        filters.fromDate ||
+        filters.toDate
+      ));
 </script>
 
 <div class="rankings-list">
@@ -60,8 +74,9 @@
             aria-label={region ? `Region ${region.toUpperCase()}` : 'All regions'}
             aria-pressed={filters.region === region}
             onclick={() => (filters.region = region)}
-            >{region ? region.toUpperCase() : 'All'}</button
           >
+            {region ? region.toUpperCase() : 'All'}
+          </button>
         {/each}
       </fieldset>
       <fieldset class="filter-group duration-filter">
@@ -124,8 +139,8 @@
           </div>
         </div>
       </fieldset>
-      <label
-        >Sort by
+      <label>
+        Sort by
         <select bind:value={sort}>
           <option value="rank">Original rank</option>
           <option value="performance">Performance (highest)</option>
@@ -139,10 +154,17 @@
         data-outline="true"
         data-size="small"
         type="button"
-        onclick={resetFilters}>Reset filters</button
+        onclick={resetFilters}
       >
+        Reset filters
+      </button>
     </div>
     {#if filterError}<Alert variant="error">{filterError}</Alert>{/if}
+    {#if narrowsLoadedRows}
+      <p class="loaded-scope-note">
+        Filters and sorting apply to the {apiReports.length} rankings loaded so far.
+      </p>
+    {/if}
   </section>
 
   {#key `${edition}:${rankings?.specSlug}:${rankings?.bossSlug}:${rankings?.updated}`}
@@ -154,9 +176,27 @@
       {bossIconName}
       difficulty={rankings?.difficulty ?? ''}
       specSlug={rankings?.specSlug ?? ''}
+      metric={rankings?.metric ?? ''}
       classId={apiReports[0]?.players?.[0]?.classId ?? 0}
     />
   {/key}
+
+  {#if loadMoreError}<Alert variant="error">{loadMoreError}</Alert>{/if}
+  {#if canLoadMore}
+    <div class="load-more">
+      <button
+        class={['button', ['rankings-list-button']]}
+        data-tone="secondary"
+        data-outline="true"
+        type="button"
+        disabled={loadingMore}
+        aria-busy={loadingMore}
+        onclick={() => onLoadMore?.()}
+      >
+        {loadingMore ? 'Loading more rankings…' : 'Load more'}
+      </button>
+    </div>
+  {/if}
 </div>
 
 <style lang="scss">
@@ -198,6 +238,16 @@
   }
   .rankings-list {
     @include selectionTokens.apply-selection-tokens;
+  }
+  .load-more {
+    display: flex;
+    justify-content: center;
+    margin-top: 12px;
+  }
+  .loaded-scope-note {
+    margin: 6px 0 0;
+    font-size: 0.85rem;
+    opacity: 0.8;
   }
 
   @media (max-width: 600px) {

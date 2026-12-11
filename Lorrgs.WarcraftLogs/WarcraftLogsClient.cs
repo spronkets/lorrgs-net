@@ -34,6 +34,11 @@ public class WarcraftLogsClient(
     private TimeSpan GraphQlCacheDuration =>
         _options.GraphQlCacheTtl < TimeSpan.FromMinutes(1) ? TimeSpan.FromMinutes(1) : _options.GraphQlCacheTtl;
 
+    private TimeSpan EmptyRankingsCacheDuration =>
+        _options.EmptyRankingsCacheTtl < TimeSpan.FromMinutes(1) ? TimeSpan.FromMinutes(1)
+        : _options.EmptyRankingsCacheTtl > GraphQlCacheDuration ? GraphQlCacheDuration
+        : _options.EmptyRankingsCacheTtl;
+
     public async Task<string> GetClientTokenAsync(string authUrl, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -133,6 +138,7 @@ public class WarcraftLogsClient(
             }
 
             cancellationToken.ThrowIfCancellationRequested();
+            ThrowIfDatabasePointsCoolingDown(query);
             var data = await ExecuteGraphQlRequestAsync(endpoint, query, variables, cancellationToken);
             if (IsCacheableGraphQlData(data))
                 await WriteGraphQlCacheAsync(graphQlCacheKey, data.GetRawText(), cancellationToken);
@@ -201,6 +207,9 @@ public class WarcraftLogsClient(
                 ? partialDataElement.Clone()
                 : (JsonElement?)null;
 
+            if (parsedErrors.FirstOrDefault(error => IsPointsExhausted(error.Message)) is { } exhausted)
+                await StartPointsCooldownAsync(endpoint, token, IsDatabasePoints(exhausted.Message), cancellationToken);
+
             _logger.LogError("GraphQL errors from WarcraftLogs count={ErrorCount}", parsedErrors.Length);
             throw WarcraftLogsGraphQlException.Create(parsedErrors, partialData);
         }
@@ -211,6 +220,80 @@ public class WarcraftLogsClient(
         }
 
         throw new InvalidOperationException("No data property in WarcraftLogs response");
+    }
+
+    // Warcraft Logs reports exhausted points as a GraphQL error inside an HTTP 200, not as a 429.
+    // "database points" ration rankings lookups separately (shared by every host for this client) and
+    // run out while report and timeline queries still work, so they get their own cooldown.
+    private static bool IsPointsExhausted(string? message) =>
+        message is not null && message.Contains("points remaining", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsDatabasePoints(string? message) =>
+        message is not null && message.Contains("database points", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Rankings lookups (characterRankings, fightRankings, report rankings) spend database points.</summary>
+    internal static bool UsesDatabasePoints(string query) =>
+        query.Contains("rankings(", StringComparison.OrdinalIgnoreCase);
+
+    private string DatabasePointsCooldownKey => $"wcl:db-points:{_options.ClientId}";
+
+    private static string RateLimitCooldownKey(Uri requestUri, string clientId) =>
+        $"wcl:rate-limit:{requestUri.GetLeftPart(UriPartial.Authority)}:{clientId}";
+
+    private void ThrowIfDatabasePointsCoolingDown(string query)
+    {
+        if (!UsesDatabasePoints(query) ||
+            !_cache.TryGetValue(DatabasePointsCooldownKey, out DateTimeOffset retryAt) || retryAt <= DateTimeOffset.UtcNow)
+            return;
+        _logger.LogWarning("WarcraftLogs rankings lookups paused until {RetryAt}; database points exhausted", retryAt);
+        throw new HttpRequestException(
+            "Warcraft Logs rankings limit reached. Please retry after the cooldown.", null, HttpStatusCode.TooManyRequests);
+    }
+
+    private async Task StartPointsCooldownAsync(WarcraftLogsEndpointOptions endpoint, string token, bool database,
+        CancellationToken cancellationToken)
+    {
+        var cooldown = await ResolvePointsResetAsync(endpoint, token, cancellationToken);
+        var resumeAt = DateTimeOffset.UtcNow.Add(cooldown);
+        var key = database ? DatabasePointsCooldownKey : RateLimitCooldownKey(new Uri(endpoint.BaseUrl), _options.ClientId);
+        _cache.Set(key, resumeAt, cooldown);
+        _logger.LogWarning("WarcraftLogs {Kind} points exhausted; pausing those requests until {RetryAt}",
+            database ? "database" : "API", resumeAt);
+        throw new HttpRequestException(
+            database
+                ? "Warcraft Logs rankings limit reached. Please retry after the cooldown."
+                : "Warcraft Logs rate limit reached. Please retry after the cooldown.",
+            null, HttpStatusCode.TooManyRequests);
+    }
+
+    private static readonly TimeSpan DefaultPointsCooldown = TimeSpan.FromMinutes(5);
+
+    private async Task<TimeSpan> ResolvePointsResetAsync(WarcraftLogsEndpointOptions endpoint, string token,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, endpoint.BaseUrl)
+            {
+                Content = new StringContent("""{"query":"{ rateLimitData { pointsResetIn } }"}""", Encoding.UTF8,
+                    "application/json")
+            };
+            request.Headers.Add("Authorization", $"Bearer {token}");
+            using var response = await _httpClient.SendAsync(request, cancellationToken);
+            if (!response.IsSuccessStatusCode) return DefaultPointsCooldown;
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            if (document.RootElement.TryGetProperty("data", out var data) &&
+                data.TryGetProperty("rateLimitData", out var limits) &&
+                limits.TryGetProperty("pointsResetIn", out var resetIn) &&
+                resetIn.TryGetDouble(out var seconds) && seconds > 0)
+                return TimeSpan.FromSeconds(Math.Clamp(seconds, 60, 3600));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException)
+        {
+            _logger.LogWarning("Could not read WarcraftLogs points reset time exceptionType={ExceptionType}",
+                ex.GetType().FullName);
+        }
+        return DefaultPointsCooldown;
     }
 
     private static WarcraftLogsGraphQlError ParseGraphQlError(JsonElement error)
@@ -380,6 +463,12 @@ public class WarcraftLogsClient(
                 TryDeleteGraphQlCacheFile(path);
                 return null;
             }
+            if (age > EmptyRankingsCacheDuration && IsEmptyRankingsData(document.RootElement))
+            {
+                _logger.LogInformation("Expiring cached empty WarcraftLogs rankings so new logs can appear");
+                TryDeleteGraphQlCacheFile(path);
+                return null;
+            }
             return json;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
@@ -406,6 +495,34 @@ public class WarcraftLogsClient(
         {
             _logger.LogWarning(ex, "Failed to delete WarcraftLogs GraphQL cache file {Path}", path);
         }
+    }
+
+    /// <summary>
+    /// True for an encounter rankings response (characterRankings or fightRankings) that returned no
+    /// rankings, an error, or no encounter at all. These are worth re-checking much sooner than complete data.
+    /// </summary>
+    internal static bool IsEmptyRankingsData(JsonElement data)
+    {
+        if (data.ValueKind != JsonValueKind.Object ||
+            !data.TryGetProperty("worldData", out var worldData) || worldData.ValueKind != JsonValueKind.Object ||
+            !worldData.TryGetProperty("encounter", out var encounter))
+            return false;
+        // An encounter Warcraft Logs does not know yet (e.g. a newly released raid).
+        if (encounter.ValueKind == JsonValueKind.Null) return true;
+        if (encounter.ValueKind != JsonValueKind.Object) return false;
+
+        foreach (var field in new[] { "characterRankings", "fightRankings" })
+        {
+            if (!encounter.TryGetProperty(field, out var rankings)) continue;
+            if (rankings.ValueKind != JsonValueKind.Object) return true;
+            if (rankings.TryGetProperty("error", out var error) &&
+                error.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(error.GetString()))
+                return true;
+            if (!rankings.TryGetProperty("rankings", out var rows) ||
+                rows.ValueKind != JsonValueKind.Array || rows.GetArrayLength() == 0)
+                return true;
+        }
+        return false;
     }
 
     private static bool IsCacheableGraphQlData(JsonElement data)
@@ -474,7 +591,7 @@ public class WarcraftLogsClient(
 
     private async Task<HttpResponseMessage> SendGraphQlWithRetryAsync(HttpRequestMessage request, CancellationToken cancellationToken = default)
     {
-        var rateLimitCacheKey = $"wcl:rate-limit:{request.RequestUri!.GetLeftPart(UriPartial.Authority)}:{_options.ClientId}";
+        var rateLimitCacheKey = RateLimitCooldownKey(request.RequestUri!, _options.ClientId);
         for (var attempt = 1; attempt <= GraphQlMaxAttempts; attempt++)
         {
             cancellationToken.ThrowIfCancellationRequested();

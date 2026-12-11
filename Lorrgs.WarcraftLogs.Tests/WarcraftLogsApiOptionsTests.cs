@@ -9,6 +9,7 @@ public sealed class WarcraftLogsApiOptionsTests
     [InlineData("ANNIVERSARY", "anniversary")]
     [InlineData("Era", "era")]
     [InlineData("Retail", "retail")]
+    [InlineData("Forever", "forever")]
     [InlineData("custom-edition", "custom-edition")]
     public void ResolveEndpointSupportsEditionAliasesAndConfiguredKeys(string edition, string key)
     {
@@ -29,6 +30,7 @@ public sealed class WarcraftLogsApiOptionsTests
         Assert.Equal(options.BaseUrl, result.BaseUrl);
         Assert.Equal(options.AuthUrl, result.AuthUrl);
         Assert.Equal(TimeSpan.FromDays(10), options.GraphQlCacheTtl);
+        Assert.Equal(TimeSpan.FromHours(1), options.EmptyRankingsCacheTtl);
     }
 
     [Theory]

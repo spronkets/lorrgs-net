@@ -153,7 +153,7 @@ public sealed class RankingsHandlerTests : IDisposable
              "dps":{"characters":[null,{"name":"Other","rankPercent":1},{"name":"Player"},
                {"name":"Player","rankPercent":5,"class":"Mage","spec":"Fire","amount":100},
                {"name":"Player","rankPercent":80,"class":"Paladin","spec":"Retribution","amount":150},
-               {"name":"Player","rankPercent":99,"class":"Paladin","spec":"Retribution","amount":101},
+               {"name":"Player","rankPercent":99,"rank":"~7","totalParses":2000,"class":"Paladin","spec":"Retribution","amount":101},
                {"name":"Player","rankPercent":60,"class":"Paladin","spec":"Retribution","amount":200}]}}}]
             """;
         var rankings = nested ? JsonSerializer.SerializeToElement(new { data = JsonSerializer.Deserialize<JsonElement>(ranks) })
@@ -170,6 +170,88 @@ public sealed class RankingsHandlerTests : IDisposable
         Assert.Equal(99, report.Percentile);
         Assert.Equal(99, Assert.Single(report.Fights).Percentile);
         Assert.Equal(2, handler.GraphQlRequests);
+        Assert.Equal((7, true, 2000), (report.Players[0].ParseRank, report.Players[0].ParseRankApproximate, report.Players[0].ParseTotal));
+    }
+
+    private const string ThreeRankedReports =
+        """[{"name":"P1","report":{"code":"codeA","fightID":1}},{"name":"P2","report":{"code":"codeB","fightID":2}},{"name":"P3","report":{"code":"codeC","fightID":3}}]""";
+
+    private async Task<(SpecRankingData Ranking, QueueHandler Handler)> RankingWindow(int offset, int? limit, params string[] enrichment)
+    {
+        var handler = new QueueHandler([RankingsPayload(ThreeRankedReports), .. enrichment]);
+        var response = await Handlers(fixture.CreateClient(handler), new RecordingTimelineService())
+            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38,
+                ClassName: "Paladin", SpecName: "Retribution", Offset: offset, Limit: limit));
+        return (Assert.IsType<SpecRankingData>(HttpResultAssertions.Status(200, response).Value), handler);
+    }
+
+    private static string Enrichment(params string[] aliases) => JsonSerializer.Serialize(new
+    {
+        data = new { reportData = aliases.ToDictionary(alias => alias, _ => new { title = "Enriched" }) }
+    });
+
+    [Fact]
+    public async Task RankingWindowLooksUpOnlyTheReturnedReports()
+    {
+        var (ranking, handler) = await RankingWindow(1, 1, Enrichment("r0"));
+        using var _ = handler;
+
+        var report = Assert.Single(ranking.Reports);
+        Assert.Equal("codeB", report.ReportId);
+        Assert.Equal(1, ranking.Offset);
+        Assert.Equal(2, ranking.NextOffset);
+        Assert.Equal(2, handler.GraphQlRequests);
+        var lookup = handler.Requests[1].ToString();
+        Assert.Contains("codeB", lookup);
+        Assert.DoesNotContain("codeA", lookup);
+        Assert.DoesNotContain("codeC", lookup);
+    }
+
+    [Fact]
+    public async Task LastRankingWindowHasNoNextOffset()
+    {
+        var (ranking, handler) = await RankingWindow(2, 10, Enrichment("r0"));
+        using var _ = handler;
+
+        Assert.Equal("codeC", Assert.Single(ranking.Reports).ReportId);
+        Assert.Null(ranking.NextOffset);
+    }
+
+    [Fact]
+    public async Task OmittedLimitReturnsTheWholePage()
+    {
+        var (ranking, handler) = await RankingWindow(0, null, Enrichment("r0", "r1", "r2"));
+        using var _ = handler;
+
+        Assert.Equal(["codeA", "codeB", "codeC"], ranking.Reports.Select(report => report.ReportId));
+        Assert.Equal(0, ranking.Offset);
+        Assert.Null(ranking.NextOffset);
+    }
+
+    [Fact]
+    public async Task OffsetPastTheRankedReportsSpendsNoReportLookups()
+    {
+        var (ranking, handler) = await RankingWindow(50, 10);
+        using var _ = handler;
+
+        Assert.Empty(ranking.Reports);
+        Assert.Null(ranking.NextOffset);
+        Assert.Equal(1, handler.GraphQlRequests);
+    }
+
+    [Theory]
+    [InlineData(-1, null)]
+    [InlineData(0, 0)]
+    [InlineData(0, 101)]
+    public async Task InvalidRankingWindowIsRejected(int offset, int? limit)
+    {
+        using var handler = new QueueHandler();
+        var response = await Handlers(fixture.CreateClient(handler), new RecordingTimelineService())
+            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38,
+                ClassName: "Paladin", SpecName: "Retribution", Offset: offset, Limit: limit));
+
+        HttpResultAssertions.Status(400, response);
+        Assert.Equal(0, handler.GraphQlRequests);
     }
 
     [Theory]
@@ -323,7 +405,7 @@ public sealed class RankingsHandlerTests : IDisposable
         Assert.Equal("value", variables.GetProperty("filter").GetString());
         Assert.Equal("Level2", variables.GetProperty("hardModeLevel").GetString());
         Assert.Equal("Exclude", variables.GetProperty("externalBuffs").GetString());
-        Assert.True(variables.GetProperty("includeCombatantInfo").GetBoolean());
+        Assert.False(variables.GetProperty("includeCombatantInfo").GetBoolean());
         Assert.False(variables.GetProperty("includeOtherPlayers").GetBoolean());
         Assert.Equal(1, timelines.PhaseLoads);
     }

@@ -119,6 +119,29 @@ describe('api utilities', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('sends the spec ranking window only when one is asked for', async () => {
+    const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ reports: [] }) });
+    vi.stubGlobal('fetch', fetch);
+    await getSpecRankings('holy-paladin', 'illidan-stormrage', 'normal', 'dps', '', {
+      offset: 10,
+      limit: 10
+    });
+    await getSpecRankings('holy-paladin', 'illidan-stormrage', 'normal', 'dps', '', {
+      offset: 0,
+      limit: 10
+    });
+    await getSpecRankings('holy-paladin', 'illidan-stormrage');
+    const params = fetch.mock.calls.map(
+      ([url]) => new URL(String(url), 'http://localhost').searchParams
+    );
+    expect(params[0].get('offset')).toBe('10');
+    expect(params[0].get('limit')).toBe('10');
+    expect(params[1].has('offset')).toBe(false);
+    expect(params[1].get('limit')).toBe('10');
+    expect(params[2].has('offset')).toBe(false);
+    expect(params[2].has('limit')).toBe(false);
+  });
+
   it('sends complete composition context, repeated comparisons, pagination and refresh', async () => {
     const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ reports: [] }) });
     vi.stubGlobal('fetch', fetch);

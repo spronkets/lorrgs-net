@@ -10,14 +10,14 @@
     type ReportOverview
   } from '../lib/manualReports';
   import type { WorldDataSnapshot } from '../lib/models/WorldDataSnapshot';
+  import type { RaidCatalog } from '../lib/models/RaidCatalog';
   import Alert from '../lib/components/Alert.svelte';
   import Spinner from '../lib/components/Spinner.svelte';
   import PageHeader from '../lib/components/PageHeader.svelte';
   import EditionSelector from '../lib/components/EditionSelector.svelte';
-  import { getVersionIconUrl } from '../lib/selectionIcons';
   import BossSelector from '../lib/components/BossSelector.svelte';
   import CompRankingsResults from '../lib/components/CompRankingsResults.svelte';
-  import { DISABLED_EDITION_OPTIONS, EDITION_OPTIONS, slugifyBossName } from '../lib/raidCatalog';
+  import { getEditionIconUrl, getEditionOptions, slugifyBossName } from '../lib/raidCatalog';
   import { getBossPortraitUrl } from '../lib/bossPortraits';
   import ReportIdentity from '../lib/components/ReportIdentity.svelte';
 
@@ -25,13 +25,17 @@
     edition,
     worldData,
     selectedVersion = '',
+    raidCatalog = { editions: [], instances: {} },
     oneditionchange
   }: {
     edition: string;
     worldData: WorldDataSnapshot;
     selectedVersion?: string;
+    raidCatalog?: RaidCatalog;
     oneditionchange?: (_version: string) => void;
   } = $props();
+  const versions = $derived(getEditionOptions(raidCatalog));
+  const getVersionIconUrl = (version: string) => getEditionIconUrl(raidCatalog, version);
   let input = $state('');
   let hydrated = $state(false);
   let loading = $state(false);
@@ -134,13 +138,7 @@
   />
   <section class="report-edition" aria-label="Edition selection">
     <h3 class="edition-label">Edition</h3>
-    <EditionSelector
-      versions={EDITION_OPTIONS}
-      disabledVersions={DISABLED_EDITION_OPTIONS}
-      {selectedVersion}
-      {getVersionIconUrl}
-      onselect={oneditionchange}
-    />
+    <EditionSelector {versions} {selectedVersion} {getVersionIconUrl} onselect={oneditionchange} />
   </section>
   <form
     onsubmit={(event) => {
@@ -162,8 +160,10 @@
       data-outline="false"
       data-size="medium"
       type="submit"
-      disabled={loading || !edition}>{loading ? 'Loading reports…' : 'Load reports'}</button
+      disabled={loading || !edition}
     >
+      {loading ? 'Loading reports…' : 'Load reports'}
+    </button>
   </form>
   {#if !edition}<p>Select an edition before loading reports.</p>{/if}
   {#if loading}<Spinner loadingText="Loading report overviews…" />{/if}
@@ -199,8 +199,10 @@
           data-size="medium"
           type="button"
           aria-label={`Remove report ${code}`}
-          onclick={() => removeReport(code)}>Remove report</button
+          onclick={() => removeReport(code)}
         >
+          Remove report
+        </button>
       </div>
       {#if report.fights.length}
         <BossSelector bosses={bossOptions} bind:value={bosses[code]} />

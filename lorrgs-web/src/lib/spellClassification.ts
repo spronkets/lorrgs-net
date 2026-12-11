@@ -5,25 +5,53 @@ import type { TimelineEvent } from './models/TimelineEvent';
 import { getClassSpellRoles } from './wowAssets';
 import { healingSpellNames, isPowerWindow, isResourceHit, spellIconUrl } from './timelineUtils';
 
-export function withResourceLanes(events: TimelineEvent[], spells: TimelineSpell[],
-  allEvents = events, showReceivedBuffs = false, playerName?: string): TimelineEvent[] {
-  const castIds = new Set(allEvents.filter((event) => event.kind === 'cast').map((event) => event.spellId));
-  const consumable = /\b(healing potion|rejuvenation potion|healthstone|healing stone|ironshield|stoneshield|armor potion|healing injector|mana potion|mana injector|mana gem|dark rune|demonic rune)\b/i;
-  const defensiveIds = new Set(spells.filter((spell) => isSurvivalSpell(spell) && !consumable.test(spell.name))
-    .map((spell) => spell.id));
-  const consumableIds = new Set(spells.filter((spell) => consumable.test(spell.name))
-    .map((spell) => spell.id));
-  return events.filter((event) => !(event.kind === 'cast' && consumableIds.has(event.spellId) &&
-    events.some((hit) => (isResourceHit(hit) && hit.kind !== 'mana-spent' || hit.kind === 'buff') &&
-      hit.spellId === event.spellId && hit.timestamp >= event.timestamp && hit.timestamp - event.timestamp <= 250)))
+export function withResourceLanes(
+  events: TimelineEvent[],
+  spells: TimelineSpell[],
+  allEvents = events,
+  showReceivedBuffs = false,
+  playerName?: string
+): TimelineEvent[] {
+  const castIds = new Set(
+    allEvents.filter((event) => event.kind === 'cast').map((event) => event.spellId)
+  );
+  const consumable =
+    /\b(healing potion|rejuvenation potion|healthstone|healing stone|ironshield|stoneshield|armor potion|healing injector|mana potion|mana injector|mana gem|dark rune|demonic rune)\b/i;
+  const defensiveIds = new Set(
+    spells
+      .filter((spell) => isSurvivalSpell(spell) && !consumable.test(spell.name))
+      .map((spell) => spell.id)
+  );
+  const consumableIds = new Set(
+    spells.filter((spell) => consumable.test(spell.name)).map((spell) => spell.id)
+  );
+  return events
+    .filter(
+      (event) =>
+        !(
+          event.kind === 'cast' &&
+          consumableIds.has(event.spellId) &&
+          events.some(
+            (hit) =>
+              ((isResourceHit(hit) && hit.kind !== 'mana-spent') || hit.kind === 'buff') &&
+              hit.spellId === event.spellId &&
+              hit.timestamp >= event.timestamp &&
+              hit.timestamp - event.timestamp <= 250
+          )
+        )
+    )
     .map((event) => {
       const selfApplied = event.sourceName
         ? event.sourceName === playerName
         : consumableIds.has(event.spellId) || castIds.has(event.spellId);
-      return { ...event,
+      return {
+        ...event,
         displayBelow: isResourceHit(event)
           ? event.kind === 'damage' || event.isManaDrain === true || !selfApplied
-          : showReceivedBuffs && event.kind === 'buff' && !selfApplied && !defensiveIds.has(event.spellId)
+          : showReceivedBuffs &&
+            event.kind === 'buff' &&
+            !selfApplied &&
+            !defensiveIds.has(event.spellId)
       };
     });
 }

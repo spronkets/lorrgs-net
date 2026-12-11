@@ -10,6 +10,15 @@ public class RankingPlayer
     /// <summary>Warcraft Logs parse percentile for the player's role-appropriate metric.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? ParsePercentile { get; set; }
+    /// <summary>The player's rank among all parses of their spec on this boss (Warcraft Logs "rank").</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? ParseRank { get; set; }
+    /// <summary>True when Warcraft Logs only knows the rank approximately (sent as "~515").</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ParseRankApproximate { get; set; }
+    /// <summary>Number of parses the rank is out of.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? ParseTotal { get; set; }
     /// <summary>The player's complete timeline loaded with composition kill details.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ReportTimeline? Timeline { get; set; }

@@ -1,14 +1,13 @@
 <script lang="ts">
   import type { WorldDataSnapshot } from '../models/WorldDataSnapshot';
   import {
-    DISABLED_EDITION_OPTIONS,
-    EDITION_OPTIONS,
+    getEditionIconUrl,
+    getEditionOptions,
     getRaidBossOptions,
     getRaidsForEdition,
     groupRaidsByPhase
   } from '../raidCatalog';
   import type { RaidCatalog } from '../models/RaidCatalog';
-  import { getVersionIconUrl } from '../selectionIcons';
   import EditionSelector from './EditionSelector.svelte';
   import RaidBossSelectors from './RaidBossSelectors.svelte';
 
@@ -17,8 +16,11 @@
   export let selectedVersion = '';
   export let selectedRaid = '';
   export let selectedBoss = '';
-  const versions = EDITION_OPTIONS;
   export let oneditionchange: ((_version: string) => void) | undefined = undefined;
+  $: versions = getEditionOptions(raidCatalog);
+  function getVersionIconUrl(version: string) {
+    return getEditionIconUrl(raidCatalog, version);
+  }
   $: raids = getRaidsForEdition(raidCatalog, selectedVersion);
   $: raid = raids.find((item) => item.slug === selectedRaid);
   $: bosses = getRaidBossOptions(raid).map((boss) => ({
@@ -37,13 +39,7 @@
 
 <section class="encounter-filters" aria-label="Encounter selection">
   <h3 class="edition-label">Edition</h3>
-  <EditionSelector
-    {versions}
-    {selectedVersion}
-    disabledVersions={DISABLED_EDITION_OPTIONS}
-    {getVersionIconUrl}
-    onselect={selectVersion}
-  />
+  <EditionSelector {versions} {selectedVersion} {getVersionIconUrl} onselect={selectVersion} />
   <RaidBossSelectors
     raidPhaseGroups={groupRaidsByPhase(raids)}
     {bosses}

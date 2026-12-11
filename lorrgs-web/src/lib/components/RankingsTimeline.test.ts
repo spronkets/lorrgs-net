@@ -32,7 +32,7 @@ describe('ranking cooldown comparison', () => {
       phases: [{ id: 2, timestamp: report.reportId === 'LinkedReport' ? 280000 : 60000 }]
     }));
     const { container } = render(RankingsTimeline, {
-      reports: rows.map(row => ({
+      reports: rows.map((row) => ({
         ...row,
         report: {
           ...row.report,
@@ -42,16 +42,21 @@ describe('ranking cooldown comparison', () => {
       linkedReport,
       edition: 'anniversary'
     });
-    await waitFor(() => expect(getBossTimeline).toHaveBeenCalledWith(
-      linkedReport, 'anniversary', expect.any(AbortSignal)
-    ));
+    await waitFor(() =>
+      expect(getBossTimeline).toHaveBeenCalledWith(
+        linkedReport,
+        'anniversary',
+        expect.any(AbortSignal)
+      )
+    );
     const phase = await screen.findByRole('img', { name: 'Phase 2 at 4:40' });
     expect(phase.closest('.boss-row')).not.toBeNull();
     expect(phase).toHaveStyle({ left: '70%' });
     expect(container.querySelector('.axis .end-label')).toHaveTextContent('6:40');
     expect(container.querySelectorAll('.player-row')).toHaveLength(rows.length);
     expect(container.querySelector('.player-row .phase')).toHaveAttribute(
-      'aria-label', 'Phase 3 at 0:20'
+      'aria-label',
+      'Phase 3 at 0:20'
     );
     expect(container.querySelector('.player-row .phase[aria-label="Phase 2 at 4:40"]')).toBeNull();
     await fireEvent.click(screen.getAllByRole('button', { name: 'Use as boss reference' })[0]);
@@ -307,14 +312,23 @@ describe('ranking cooldown comparison', () => {
     expect(targets[0]).toBeDisabled();
     expect(targets[0]).toHaveAttribute('title', 'Current boss reference');
     expect(screen.queryByText(/^Reference:/)).not.toBeInTheDocument();
-    expect(targets[1].closest('.player-row')?.querySelector('[aria-label="Open report analyzer"]')).not.toBeNull();
+    expect(
+      targets[1].closest('.player-row')?.querySelector('[aria-label="Open report analyzer"]')
+    ).not.toBeNull();
     await fireEvent.click(targets[1]);
     expect(targets[1]).toHaveAttribute('aria-pressed', 'true');
     expect(targets[0]).toHaveAttribute('aria-pressed', 'false');
     expect(targets[0]).toBeEnabled();
     expect(targets[1]).toBeDisabled();
     await rerender({ reports: [...reports].reverse(), edition: 'anniversary' });
-    expect(screen.getAllByRole('button', { name: 'Use as boss reference' }).find((b) => b.hasAttribute('disabled'))?.closest('.player-row')?.querySelector('.analyzer-link')?.getAttribute('href')).toContain('Report1');
+    expect(
+      screen
+        .getAllByRole('button', { name: 'Use as boss reference' })
+        .find((b) => b.hasAttribute('disabled'))
+        ?.closest('.player-row')
+        ?.querySelector('.analyzer-link')
+        ?.getAttribute('href')
+    ).toContain('Report1');
     expect(container.querySelector('.player-row .rank')?.textContent).toBe('5');
     await rerender({ reports: reports.slice(2), edition: 'anniversary' });
     await waitFor(() =>
@@ -685,7 +699,9 @@ describe('ranking cooldown comparison', () => {
     expect(container.querySelector('.timeline-grid')).toHaveStyle({ '--timeline-scale': '500' });
     await fireEvent.click(screen.getByRole('button', { name: 'Load report Report 3' }));
     await waitFor(() => expect(fetchTimeline).toHaveBeenCalledTimes(4));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Load report Report 3' })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Load report Report 3' })).not.toBeInTheDocument()
+    );
     expect(container.querySelector('.axis .end-label')).toHaveTextContent('10:00');
     expect(container.querySelector('.timeline-grid')).toHaveStyle({ '--timeline-scale': '500' });
     await rerender({ reports: [...reports].reverse(), edition: 'anniversary' });

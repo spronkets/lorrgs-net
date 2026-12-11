@@ -107,7 +107,11 @@ export function readReportOverview(payload: unknown): ReportOverview {
   const region = server && isObject(server.region) ? server.region : undefined;
   const faction = guild && isObject(guild.faction) ? guild.faction : undefined;
   return {
-    code: report.code, title: report.title, startTime: report.startTime, zone, fights,
+    code: report.code,
+    title: report.title,
+    startTime: report.startTime,
+    zone,
+    fights,
     guildName: typeof guild?.name === 'string' ? guild.name : undefined,
     serverName: typeof server?.name === 'string' ? server.name : undefined,
     serverRegion: typeof region?.slug === 'string' ? region.slug : undefined,

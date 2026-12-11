@@ -4,16 +4,20 @@ import {
   getAllowedClassIds,
   getAvailableClassesForVersion,
   getAvailableSpecsForVersion,
+  getDefaultDifficultyId,
+  getDifficultyOptions,
+  getEditionIconUrl,
+  getEditionOptions,
   getEditionSlug,
   getRaidBossOptions,
   getRaidsForEdition,
   groupRaidsByPhase
 } from './raidCatalog';
 import type { RaidCatalog } from './models/RaidCatalog';
-import { getVersionIconUrl } from './selectionIcons';
+import { TEST_EDITIONS } from './testing/editionFixtures';
 
 const sampleCatalog: RaidCatalog = {
-  editions: [],
+  editions: TEST_EDITIONS,
   instances: {
     retail: [
       {
@@ -65,51 +69,91 @@ const sampleCatalog: RaidCatalog = {
 
 describe('raid catalog version mapping', () => {
   it('maps Retail to the retail edition slug', () => {
-    expect(getEditionSlug('Retail')).toBe('retail');
-    expect(getEditionSlug('Anniversary')).toBe('anniversary');
-    expect(getEditionSlug('Unknown')).toBe('');
+    expect(getEditionSlug(sampleCatalog, 'Retail')).toBe('retail');
+    expect(getEditionSlug(sampleCatalog, 'Anniversary')).toBe('anniversary');
+    expect(getEditionSlug(sampleCatalog, 'Unknown')).toBe('');
   });
 
   it('maps API editions separately for Anniversary and Era', () => {
-    expect(getApiEditionSlug('Anniversary')).toBe('anniversary');
-    expect(getApiEditionSlug('Era')).toBe('era');
-    expect(getApiEditionSlug('Retail')).toBe('retail');
-    expect(getApiEditionSlug('Season of Discovery')).toBe('classic_sod');
-    expect(getApiEditionSlug('Unknown')).toBe('');
+    expect(getApiEditionSlug(sampleCatalog, 'Anniversary')).toBe('anniversary');
+    expect(getApiEditionSlug(sampleCatalog, 'Era')).toBe('era');
+    expect(getApiEditionSlug(sampleCatalog, 'Retail')).toBe('retail');
+    expect(getApiEditionSlug(sampleCatalog, 'Season of Discovery')).toBe('classic_sod');
+    expect(getApiEditionSlug(sampleCatalog, 'Forever')).toBe('forever');
+    expect(getEditionSlug(sampleCatalog, 'Forever')).toBe('forever');
+    expect(getApiEditionSlug(sampleCatalog, 'Unknown')).toBe('');
   });
 
   it('maps Season of Discovery to its catalog and icon', () => {
-    expect(getEditionSlug('Season of Discovery')).toBe('classic_sod');
-    expect(getVersionIconUrl('Season of Discovery')).toBe(
+    expect(getEditionSlug(sampleCatalog, 'Season of Discovery')).toBe('classic_sod');
+    expect(getEditionIconUrl(sampleCatalog, 'Season of Discovery')).toBe(
       '/images/wow/editions/sod-classic.png'
     );
-    expect(getRaidsForEdition(
-      {
-        ...sampleCatalog,
-        instances: {
-          ...sampleCatalog.instances,
-          classic_sod: [
-            {
-              zoneId: 2007,
-              slug: 'blackfathomdeeps',
-              name: 'Blackfathom Deeps',
-              edition: 'classic_sod',
-              phase: 1,
-              bosses: [],
-              isAvailable: true
-            }
-          ]
-        }
-      },
-      'Season of Discovery'
-    )).toHaveLength(1);
-    expect(getAllowedClassIds('Season of Discovery')).toEqual([
+    expect(
+      getRaidsForEdition(
+        {
+          ...sampleCatalog,
+          instances: {
+            ...sampleCatalog.instances,
+            classic_sod: [
+              {
+                zoneId: 2007,
+                slug: 'blackfathomdeeps',
+                name: 'Blackfathom Deeps',
+                edition: 'classic_sod',
+                phase: 1,
+                bosses: [],
+                isAvailable: true
+              }
+            ]
+          }
+        },
+        'Season of Discovery'
+      )
+    ).toHaveLength(1);
+    expect(getAllowedClassIds(sampleCatalog, 'Season of Discovery')).toEqual([
       1, 2, 3, 4, 5, 7, 8, 9, 11
     ]);
   });
 
+  it('orders edition options by the catalog order', () => {
+    const shuffled = { ...sampleCatalog, editions: [...TEST_EDITIONS].reverse() };
+    expect(getEditionOptions(shuffled)).toEqual([
+      'Forever',
+      'Anniversary',
+      'Mists of Pandaria',
+      'Era',
+      'Season of Discovery',
+      'Retail'
+    ]);
+    expect(getEditionOptions(null)).toEqual([]);
+  });
+
+  it('matches edition names case-insensitively', () => {
+    expect(getApiEditionSlug(sampleCatalog, 'forever')).toBe('forever');
+    expect(getApiEditionSlug(null, 'Forever')).toBe('');
+  });
+
+  it('reads difficulties and the default difficulty from the catalog', () => {
+    expect(getDifficultyOptions(sampleCatalog, 'Retail').map((option) => option.label)).toEqual([
+      'LFR',
+      'Normal',
+      'Heroic',
+      'Mythic'
+    ]);
+    expect(getDefaultDifficultyId(sampleCatalog, 'Retail')).toBe(5);
+    expect(getDifficultyOptions(sampleCatalog, 'Forever')).toEqual([{ value: 3, label: 'Normal' }]);
+    expect(getDefaultDifficultyId(sampleCatalog, 'Forever')).toBe(3);
+    expect(getDifficultyOptions(sampleCatalog, 'Unknown')).toEqual([]);
+    expect(getDefaultDifficultyId(sampleCatalog, 'Unknown')).toBe(0);
+  });
+
+  it('falls back to the generic icon for unknown editions', () => {
+    expect(getEditionIconUrl(sampleCatalog, 'Unknown')).toBe('/images/wow/editions/classic.png');
+  });
+
   it('uses the retail icon for retail selections', () => {
-    expect(getVersionIconUrl('Retail')).toBe('/images/wow/editions/retail.png');
+    expect(getEditionIconUrl(sampleCatalog, 'Retail')).toBe('/images/wow/editions/retail.png');
   });
 
   it('returns the raids for a matching edition slug', () => {
@@ -138,8 +182,10 @@ describe('raid catalog version mapping', () => {
   });
 
   it('keeps the Retail class roster aligned with the current expansion', () => {
-    expect(getAllowedClassIds('Retail')).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
-    expect(getAllowedClassIds('Unknown')).toEqual([]);
+    expect(getAllowedClassIds(sampleCatalog, 'Retail')).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
+    ]);
+    expect(getAllowedClassIds(sampleCatalog, 'Unknown')).toEqual([]);
   });
 
   it('filters classes and specs by the supported Retail version', () => {
@@ -152,21 +198,21 @@ describe('raid catalog version mapping', () => {
       { id: 105, classId: 11 }
     ];
 
-    expect(getAvailableClassesForVersion(classes, 'Retail')).toEqual([
+    expect(getAvailableClassesForVersion(classes, sampleCatalog, 'Retail')).toEqual([
       { id: 1 },
       { id: 2 },
       { id: 6 },
       { id: 10 },
       { id: 11 }
     ]);
-    expect(getAvailableClassesForVersion(classes, 'Unknown')).toEqual(classes);
-    expect(getAvailableSpecsForVersion(specs, 'Retail')).toEqual([
+    expect(getAvailableClassesForVersion(classes, sampleCatalog, 'Unknown')).toEqual(classes);
+    expect(getAvailableSpecsForVersion(specs, sampleCatalog, 'Retail')).toEqual([
       { id: 101, classId: 1 },
       { id: 102, classId: 2 },
       { id: 103, classId: 6 },
       { id: 104, classId: 10 },
       { id: 105, classId: 11 }
     ]);
-    expect(getAvailableSpecsForVersion(specs, 'Unknown')).toEqual(specs);
+    expect(getAvailableSpecsForVersion(specs, sampleCatalog, 'Unknown')).toEqual(specs);
   });
 });

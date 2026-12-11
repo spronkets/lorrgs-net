@@ -108,9 +108,7 @@
     if (filters.fromDate || filters.toDate) {
       const date = report.startTime ? new Date(report.startTime).getTime() : NaN;
       if (!Number.isFinite(date)) return false;
-      const from = filters.fromDate
-        ? new Date(`${filters.fromDate}T00:00:00`).getTime()
-        : null;
+      const from = filters.fromDate ? new Date(`${filters.fromDate}T00:00:00`).getTime() : null;
       const to = filters.toDate ? new Date(`${filters.toDate}T00:00:00`).getTime() : null;
       if (from !== null && date < from) return false;
       if (to !== null && date >= to + 24 * 60 * 60 * 1000) return false;
@@ -140,8 +138,14 @@
   const rankingFilterError = $derived(
     getRankingFilterError({
       region: filters.region,
-      minDuration: filters.minSeconds > 0 ? `${Math.floor(filters.minSeconds / 60)}:${String(filters.minSeconds % 60).padStart(2, '0')}` : '',
-      maxDuration: filters.maxSeconds > 0 ? `${Math.floor(filters.maxSeconds / 60)}:${String(filters.maxSeconds % 60).padStart(2, '0')}` : '',
+      minDuration:
+        filters.minSeconds > 0
+          ? `${Math.floor(filters.minSeconds / 60)}:${String(filters.minSeconds % 60).padStart(2, '0')}`
+          : '',
+      maxDuration:
+        filters.maxSeconds > 0
+          ? `${Math.floor(filters.maxSeconds / 60)}:${String(filters.maxSeconds % 60).padStart(2, '0')}`
+          : '',
       fromDate: filters.fromDate,
       toDate: filters.toDate
     })
@@ -159,11 +163,12 @@
       );
     if (filters.sort === 'rank') return candidates;
     return [...candidates].sort(
-      (left, right) =>
-        compareReports(left.report, right.report) || left.position - right.position
+      (left, right) => compareReports(left.report, right.report) || left.position - right.position
     );
   });
-  const matches = $derived(filteredSummaries.filter(({ report }) => loader.loaded.has(key(report))));
+  const matches = $derived(
+    filteredSummaries.filter(({ report }) => loader.loaded.has(key(report)))
+  );
   const pendingCount = $derived(
     filteredSummaries.filter(({ report }) => !loader.loaded.has(key(report))).length
   );
@@ -274,20 +279,20 @@
                     >
                       Efficiency
                       {#if fight?.execution?.rank != null}
-                        <span class="result-value"
-                          >#{fight.execution.isApproximate ? '~' : ''}{fight.execution.rank}{fight
+                        <span class="result-value">
+                          #{fight.execution.isApproximate ? '~' : ''}{fight.execution.rank}{fight
                             .execution.rankPercent != null
                             ? ` (${getTopPercentLabel(fight.execution.rankPercent)})`
-                            : ''}</span
-                        >
+                            : ''}
+                        </span>
                       {:else}
                         unavailable
                       {/if}
                     </span>{/if}
-                  <span
-                    >{manualMode && !fight?.isKill ? 'Wipe time' : 'Kill time'}
-                    <span class="result-value">{timelineTime(report.duration)}</span></span
-                  >
+                  <span>
+                    {manualMode && !fight?.isKill ? 'Wipe time' : 'Kill time'}
+                    <span class="result-value">{timelineTime(report.duration)}</span>
+                  </span>
                   {#if !manualMode}<span
                       class="speed-summary"
                       title={fight?.speed?.totalParses != null
@@ -295,26 +300,26 @@
                         : 'Speed ranking unavailable'}
                     >
                       {#if fight?.speed?.rank != null}
-                        Speed <span class="result-value"
-                          >#{fight.speed.isApproximate ? '~' : ''}{fight.speed
+                        Speed <span class="result-value">
+                          #{fight.speed.isApproximate ? '~' : ''}{fight.speed
                             .rank}{#if fight.speed.rankPercent != null}
-                            {` (${getTopPercentLabel(fight.speed.rankPercent)})`}{/if}</span
-                        >
+                            {` (${getTopPercentLabel(fight.speed.rankPercent)})`}{/if}
+                        </span>
                       {:else}
                         Speed unavailable
                       {/if}
                     </span>{/if}
-                  <time datetime={report.startTime}
-                    >{new Date(report.startTime).toLocaleDateString()}</time
-                  >
+                  <time datetime={report.startTime}>
+                    {new Date(report.startTime).toLocaleDateString()}
+                  </time>
                 </div>
-                <span
-                  >{fight?.damageTaken != null
+                <span>
+                  {fight?.damageTaken != null
                     ? `${fight.damageTaken.toLocaleString()} damage taken`
                     : 'Damage taken unavailable'} · {fight?.deaths != null
                     ? `${fight.deaths} deaths`
-                    : 'Deaths unavailable'}</span
-                >
+                    : 'Deaths unavailable'}
+                </span>
               </div>
             </div>
           {/snippet}
@@ -338,8 +343,10 @@
                   onclick={() => {
                     selectedRoles[key(summary)] = '';
                     selectedSpecs[key(summary)] = '';
-                  }}>All: {playerCount}</button
+                  }}
                 >
+                  All: {playerCount}
+                </button>
                 {#each Object.entries(roles) as [code, count] (code)}
                   <button
                     class={['button', ['comp-rankings-results-button']]}
@@ -357,10 +364,11 @@
                       selectedRoles[key(summary)] = code;
                       selectedSpecs[key(summary)] = '';
                     }}
-                    >{worldData.roles?.find((role) => role.code === code)?.name ??
-                      roleNames[code] ??
-                      code}: {count}</button
                   >
+                    {worldData.roles?.find((role) => role.code === code)?.name ??
+                      roleNames[code] ??
+                      code}: {count}
+                  </button>
                 {/each}
               </div>
             </div>
@@ -422,12 +430,13 @@
                       selectedSpecs[key(summary)] = selectedSpec === slug ? '' : slug;
                       selectedRoles[key(summary)] = '';
                     }}
-                    >{#if specIcon(slug)}<img
+                  >
+                    {#if specIcon(slug)}<img
                         src={specIcon(slug)}
                         alt=""
                       />{/if}{worldData.specs?.find((spec) => spec.fullNameSlug === slug)
-                      ?.fullName ?? slug} ×{count}</button
-                  >
+                      ?.fullName ?? slug} ×{count}
+                  </button>
                 {/each}
               </div>
               <details
@@ -436,9 +445,9 @@
                   else expanded.delete(key(report));
                 }}
               >
-                <summary
-                  >Roster & cooldown timelines ({report.players?.length ?? 0} players)</summary
-                >
+                <summary>
+                  Roster & cooldown timelines ({report.players?.length ?? 0} players)
+                </summary>
                 {#if expanded.has(key(report))}
                   <div class="roster-content">
                     {#key `${edition}:${key(report)}:${rankings.updated}`}

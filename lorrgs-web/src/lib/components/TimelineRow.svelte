@@ -13,7 +13,9 @@
   import type { InspectedSpell } from '../models/InspectedSpell';
   import type { TimelineMagnification } from '../models/TimelineMagnification';
   import {
-    getTopPercentLabel,
+    getParseTier,
+    getPerformanceParts,
+    getPerformanceUnit,
     getPlayerProfileLink,
     getRankingReportLink,
     getRotationAnalyzerLink
@@ -37,6 +39,8 @@
   type Props = {
     mergedResources?: boolean;
     compositionMode?: boolean;
+    /** Ranking metric (dps or hps) for spec rankings; composition rows use the player's role. */
+    metric?: string;
     survivalMode?: boolean;
     resourceMode?: 'health' | 'mana';
     report: RankingReport;
@@ -70,6 +74,7 @@
   let {
     mergedResources = false,
     compositionMode = false,
+    metric = '',
     survivalMode = false,
     resourceMode = 'health',
     report,
@@ -108,6 +113,24 @@
         : null
   );
   const endTime = $derived(fightDuration(report, timeline));
+  const performanceParse = $derived(
+    compositionMode ? report.players?.[0]?.parsePercentile : report.percentile
+  );
+  const performanceUnit = $derived(getPerformanceUnit(report.players?.[0]?.roleCode, metric));
+  const performance = $derived(
+    getPerformanceParts(
+      report.players?.[0]?.performance,
+      performanceUnit,
+      performanceParse,
+      report.players?.[0]
+    )
+  );
+  // Only the parse number is coloured; the brackets and rank keep the row's text colour.
+  const parseOpen = ' (';
+  // Only the amount takes the DPS/HPS colour; the unit keeps the row's text colour.
+  const unitLabel = $derived(` ${performance.unit}`);
+  const parseClose = $derived(performance.rank ? `, ${performance.rank})` : ')');
+  const parseTier = $derived(getParseTier(performanceParse));
   const phases = $derived(
     report.bossTimeline?.reportCode === report.reportId &&
       report.bossTimeline.fightId === report.fights?.[0]?.fightId
@@ -188,11 +211,18 @@
       hoveredEvent,
       mergedResources,
       showIcons,
-      ...timelinePreview(rect, mouse.clientX, timeline.duration, axisDuration, zoom, window.innerWidth),
+      ...timelinePreview(
+        rect,
+        mouse.clientX,
+        timeline.duration,
+        axisDuration,
+        zoom,
+        window.innerWidth
+      ),
       resourceMode: survivalMode ? resourceMode : undefined,
       phases,
       x: mouse.clientX,
-      y: mouse.clientY,
+      y: mouse.clientY
     };
   }
   function reportDate(report: RankingReport): string | null {
@@ -239,28 +269,43 @@
     {:else}
       {#snippet guildName()}
         {#if faction || report.players?.[0]?.guildName}
-          <span class="guild-name faction-name"
+          <span
+            class="guild-name faction-name"
             title={report.players?.[0]?.guildName || faction || undefined}
-            class:alliance={faction === 'Alliance'} class:horde={faction === 'Horde'}
-          >{report.players?.[0]?.guildName ?? ''}</span>
+            class:alliance={faction === 'Alliance'}
+            class:horde={faction === 'Horde'}
+          >
+            {report.players?.[0]?.guildName ?? ''}
+          </span>
         {/if}
       {/snippet}
       <div class="player-heading">
         {#snippet playerName()}
           {#if playerClass && playerSpec}
-            <img class="player-spec-icon" src={getSpecIconUrl(playerClass, playerSpec)}
-              alt="" title={report.players?.[0]?.specSlug} />
+            <img
+              class="player-spec-icon"
+              src={getSpecIconUrl(playerClass, playerSpec)}
+              alt=""
+              title={report.players?.[0]?.specSlug}
+            />
           {/if}
-          <span class={`class-name ${playerClass ?? ''}`}
-            title={timeline?.playerName || report.players?.[0]?.name || 'Unknown player'}>
+          <span
+            class={`class-name ${playerClass ?? ''}`}
+            title={timeline?.playerName || report.players?.[0]?.name || 'Unknown player'}
+          >
             {timeline?.playerName || report.players?.[0]?.name || 'Unknown player'}
           </span>
         {/snippet}
         {#if !compositionMode}
           {@const profileLink = getPlayerProfileLink(report.players?.[0], edition)}
           {#if profileLink}
-            <a class="player-name" href={profileLink} target="_blank" rel="noopener noreferrer"
-              title="Open this player's Warcraft Logs profile in a new tab.">
+            <a
+              class="player-name"
+              href={profileLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open this player's Warcraft Logs profile in a new tab."
+            >
               {@render playerName()}
             </a>
           {:else}
@@ -268,26 +313,28 @@
           {/if}
           {@render guildName()}
         {:else}
-        <a
-          class="player-report-link"
-          href={getRankingReportLink(report, edition)}
-          target="_blank"
-          rel="noopener"
-          title="Open this player's fight in Warcraft Logs in a new tab."
-        >
+          <a
+            class="player-report-link"
+            href={getRankingReportLink(report, edition)}
+            target="_blank"
+            rel="noopener"
+            title="Open this player's fight in Warcraft Logs in a new tab."
+          >
             {@render playerName()}
             <ExternalLink size={11} aria-hidden="true" />
-        </a>
+          </a>
         {/if}
         <span class="player-performance">
           {#if compositionMode && report.players?.[0]?.parsePercentile == null}
             Parse unavailable
           {:else}
-            {(report.players?.[0]?.performance ?? 0).toLocaleString(undefined, {
-              maximumFractionDigits: 0
-            })} ({getTopPercentLabel(
-              compositionMode ? report.players?.[0]?.parsePercentile : report.percentile
-            )})
+            <span class={['output', `output-${performanceUnit.toLowerCase()}`]}>
+              {performance.amount}
+            </span>{unitLabel}{#if performance.parse}{parseOpen}<span
+                class={['parse', `parse-${parseTier}`]}
+              >
+                {performance.parse}
+              </span>{parseClose}{/if}
           {/if}
         </span>
         {#if getRotationAnalyzerLink(report) && onreference}
@@ -310,19 +357,25 @@
       <div class="player-details">
         <span class="player-meta player-guild">
           {#if compositionMode}{@render guildName()}{/if}
-          <span>{[
-            report.players?.[0]?.serverName,
-            report.players?.[0]?.serverRegion?.toUpperCase()
-          ].filter(Boolean).join(' ')}</span>
+          <span>
+            {[report.players?.[0]?.serverName, report.players?.[0]?.serverRegion?.toUpperCase()]
+              .filter(Boolean)
+              .join(' ')}
+          </span>
         </span>
         <span class="player-actions">
-          {#if reportDate(report)}<span class="player-meta report-time">{reportDate(report)}</span
-            >{/if}
+          {#if reportDate(report)}<span class="player-meta report-time">
+              {reportDate(report)}
+            </span>{/if}
           {#if !compositionMode}
-            <a class="report-icon-link copy-note"
-              href={getRankingReportLink(report, edition)} target="_blank" rel="noopener noreferrer"
+            <a
+              class="report-icon-link copy-note"
+              href={getRankingReportLink(report, edition)}
+              target="_blank"
+              rel="noopener noreferrer"
               aria-label="Open report in Warcraft Logs"
-              title={report.title || `Report ${report.reportId}`}>
+              title={report.title || `Report ${report.reportId}`}
+            >
               <ExternalLink size={11} aria-hidden="true" />
             </a>
           {/if}
@@ -361,10 +414,10 @@
     }}
   >
     {#if survivalMode && resourceMode === 'mana'}
-      <span class="resource-capacity"
-        >Max mana: {timeline?.maxMana?.toLocaleString(undefined, { maximumFractionDigits: 2 }) ??
-          'Unavailable'}</span
-      >
+      <span class="resource-capacity">
+        Max mana: {timeline?.maxMana?.toLocaleString(undefined, { maximumFractionDigits: 2 }) ??
+          'Unavailable'}
+      </span>
     {/if}
     <TimelinePhases {phases} {axisDuration} />
     {#if !timeline && endTime > 0}
@@ -387,8 +440,10 @@
         class="fight-end"
         style={`left: min(calc(100% - 2px), ${(endTime / axisDuration) * 100}%)`}
         role="img"
-        aria-label={endLabel}><span class="fight-end-label">{timelineTime(endTime)}</span></span
+        aria-label={endLabel}
       >
+        <span class="fight-end-label">{timelineTime(endTime)}</span>
+      </span>
     {/if}
     {#if timeline}
       {#if magnifier?.timeline.reportCode === timeline.reportCode && magnifier.timeline.fightId === timeline.fightId && magnifier.timeline.sourceId === timeline.sourceId && magnifier.resourceMode === (survivalMode ? resourceMode : undefined)}
@@ -404,8 +459,9 @@
           style={`left: ${(gap.start / axisDuration) * 100}%; width: ${((gap.end - gap.start) / axisDuration) * 100}%; top: 36px; --spell-color: ${inspected?.color}`}
           role="img"
           aria-label={`${timeline.playerName} · ${inspected?.name} · ${gap.label} between casts at ${timelineTime(gap.start)} and ${timelineTime(gap.end)}`}
-          ><span>{gap.label}</span></span
         >
+          <span>{gap.label}</span>
+        </span>
       {/each}
       {#each events as { event }, index (`${event.kind}-${event.spellId}-${event.timestamp}-${index}`)}
         {@const spell = timeline.spells.find((item) => item.id === event.spellId)}
@@ -502,17 +558,17 @@
         </div>{/if}
       {#if timeline.events.length === 0}
         <div class="track-message">
-          <Alert compact
-            >Warcraft Logs returned no cast, buff or death events for this player and fight.</Alert
-          >
+          <Alert compact>
+            Warcraft Logs returned no cast, buff or death events for this player and fight.
+          </Alert>
         </div>
       {:else if events.length === 0}<div class="track-message selection-message">
           <Alert compact>No events match the spell / timeline selection.</Alert>
         </div>{/if}
     {:else if loading}
-      <span class="track-message loading-message" role="status"
-        ><Spinner inline />Loading report events…</span
-      >
+      <span class="track-message loading-message" role="status">
+        <Spinner inline />Loading report events…
+      </span>
     {:else if error}
       <div class="track-message error-message">
         <Alert variant="warning" compact>
@@ -523,8 +579,10 @@
             data-outline="true"
             data-size="small"
             type="button"
-            onclick={() => onload(report)}>Retry</button
+            onclick={() => onload(report)}
           >
+            Retry
+          </button>
         </Alert>
       </div>
     {:else if canLoadTimeline(report)}
@@ -564,6 +622,36 @@
 </div>
 
 <style>
+  .parse {
+    font-weight: 600;
+  }
+  .output-dps {
+    color: var(--output-dps);
+  }
+  .output-hps {
+    color: var(--output-hps);
+  }
+  .parse-gray {
+    color: var(--parse-gray);
+  }
+  .parse-green {
+    color: var(--parse-green);
+  }
+  .parse-blue {
+    color: var(--parse-blue);
+  }
+  .parse-purple {
+    color: var(--parse-purple);
+  }
+  .parse-orange {
+    color: var(--parse-orange);
+  }
+  .parse-pink {
+    color: var(--parse-pink);
+  }
+  .parse-gold {
+    color: var(--parse-gold);
+  }
   .mana-row {
     --resource-color: #79b4ff;
   }

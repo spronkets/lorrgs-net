@@ -29,13 +29,22 @@ public class RaidCatalogClient(
 
     private RaidCatalog BuildCatalog()
     {
-        var editions = _options.Editions
+        var visibleEditions = _options.Editions.Where(edition => !edition.Hidden).ToList();
+
+        var editions = visibleEditions
             .Select(edition => new RaidEdition
             {
                 Slug = edition.Slug,
                 Name = edition.Name,
+                ApiSlug = edition.ApiSlug,
+                Icon = edition.Icon,
                 Order = edition.Order,
-                ActivePhase = edition.ActivePhase
+                ActivePhase = edition.ActivePhase,
+                ClassIds = edition.ClassIds,
+                Difficulties = edition.Difficulties
+                    .Select(difficulty => new RaidDifficulty { Id = difficulty.Id, Name = difficulty.Name })
+                    .ToList(),
+                DefaultDifficultyId = edition.DefaultDifficultyId
             })
             .OrderBy(edition => edition.Order)
             .ToList();
@@ -47,15 +56,13 @@ public class RaidCatalogClient(
             instances[edition.Slug] = [];
         }
 
-        foreach (var edition in _options.Editions)
+        foreach (var edition in visibleEditions)
         {
             var editionSlug = edition.Slug;
             var configuredRaids = new List<RaidInstance>();
 
             foreach (var raid in edition.Raids)
             {
-                var bossNames = raid.Bosses.Where(name => !string.IsNullOrWhiteSpace(name)).ToArray();
-
                 configuredRaids.Add(new RaidInstance
                 {
                     ZoneId = raid.ZoneId,
@@ -64,7 +71,7 @@ public class RaidCatalogClient(
                     Name = raid.Name,
                     Edition = editionSlug,
                     Phase = raid.Phase,
-                    Bosses = MapBosses(bossNames),
+                    Bosses = MapBosses(raid.Bosses, raid.EncounterIds),
                     IsAvailable = raid.Phase <= edition.ActivePhase
                 });
             }
@@ -79,26 +86,44 @@ public class RaidCatalogClient(
         };
     }
 
-    private static List<RaidBossOption> MapBosses(IEnumerable<string> bossNames)
+    private static List<RaidBossOption> MapBosses(string[] bossNames, int[] encounterIds)
     {
         var bossByName = BossByName.Value;
         var results = new List<RaidBossOption>();
 
-        foreach (var bossName in bossNames)
+        for (var index = 0; index < bossNames.Length; index++)
         {
+            var bossName = bossNames[index];
+            if (string.IsNullOrWhiteSpace(bossName))
+            {
+                continue;
+            }
+
+            var encounterId = index < encounterIds.Length ? encounterIds[index] : 0;
             var key = NormalizeLookupKey(bossName);
             var mapped = bossByName.TryGetValue(key, out var boss) && !string.IsNullOrWhiteSpace(boss?.NameSlug);
 
             results.Add(new RaidBossOption
             {
-                Id = mapped ? boss!.Id : 0,
+                Id = encounterId > 0 ? encounterId : mapped ? boss!.Id : 0,
                 Name = bossName,
-                Slug = mapped ? boss!.NameSlug : string.Empty,
+                Slug = mapped ? boss!.NameSlug : SlugifyBossName(bossName),
                 Mapped = mapped
             });
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// Slug for bosses without a world-data entry (e.g. Forever encounters). Mirrors the frontend's
+    /// slugifyBossName so the slug the frontend sends back matches the catalog.
+    /// </summary>
+    internal static string SlugifyBossName(string name)
+    {
+        var raw = name.Replace("'", string.Empty).Replace("’", string.Empty).ToLowerInvariant();
+        var chars = raw.Select(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') ? c : ' ').ToArray();
+        return string.Join('-', new string(chars).Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 
     private static string NormalizeLookupKey(string? value)

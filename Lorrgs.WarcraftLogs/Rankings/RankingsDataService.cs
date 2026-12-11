@@ -115,7 +115,9 @@ public sealed class RankingsDataService(
         RankingRequestOptions requestOptions,
         bool bypassWclCache,
         bool includeReportDetails = true,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        int offset = 0,
+        int? limit = null)
     {
         _logger.LogDebug("Querying WarcraftLogs API for spec ranking");
 
@@ -133,9 +135,9 @@ public sealed class RankingsDataService(
                 Reports = []
             };
 
-            // Faction enrichment requires realm/region data from character rankings.
-            // Always request combatant info so we can reliably resolve player faction.
-            var activeOptions = requestOptions with { IncludeCombatantInfo = true };
+            // Combatant info only adds gear/talents (which nothing reads) yet roughly 5x the point cost
+            // and 10-18x the payload; faction, guild and server come back without it. Only send it on request.
+            var activeOptions = requestOptions;
             var activeDifficulty = (int?)difficultyValue;
 
             var queryResult = await QueryCharacterRankingsAsync(
@@ -225,7 +227,7 @@ public sealed class RankingsDataService(
 
             if (!string.IsNullOrWhiteSpace(characterRankings.Error))
             {
-                _logger.LogWarning("WarcraftLogs characterRankings returned an error");
+                _logger.LogWarning("WarcraftLogs characterRankings returned an error: {WclError}", characterRankings.Error);
                 return ranking;
             }
 
@@ -304,6 +306,16 @@ public sealed class RankingsDataService(
                 ranking.Reports.Add(report);
             }
 
+            // Only the requested window gets the per-report lookups. Percentile lookups spend scarce
+            // Warcraft Logs rankings ("database") points, and windows aligned to the 10-report batches
+            // below reuse the same cached batch for every visitor.
+            var rankedCount = ranking.Reports.Count;
+            var windowStart = Math.Clamp(offset, 0, rankedCount);
+            var windowEnd = limit is > 0 ? Math.Min(windowStart + limit.Value, rankedCount) : rankedCount;
+            ranking.Reports = ranking.Reports.Skip(windowStart).Take(windowEnd - windowStart).ToList();
+            ranking.Offset = windowStart;
+            ranking.NextOffset = windowEnd < rankedCount ? windowEnd : null;
+
             var factionReports = ranking.Reports.ToList();
             await Task.WhenAll(
                 PopulatePlayerPercentilesAsync(ranking.Reports, queryContext, metric, edition, bypassWclCache, cancellationToken),
@@ -355,8 +367,8 @@ public sealed class RankingsDataService(
         var variables = new
         {
             encounterId,
-            className = queryContext.ClassName,
-            specName = queryContext.SpecName,
+            className = ToWclName(queryContext.ClassName),
+            specName = ToWclName(queryContext.SpecName),
             metric,
             difficulty,
             page = requestOptions.Page,
@@ -390,6 +402,11 @@ public sealed class RankingsDataService(
             encounter.Id, encounter.Name);
         return (WclCharacterRankingsParser.Parse(encounter.CharacterRankings), encounter);
     }
+
+    // WarcraftLogs identifies classes/specs without spaces ("DeathKnight", "BeastMastery");
+    // display names like "Beast Mastery" are rejected with "Invalid class and spec specified."
+    internal static string ToWclName(string value) =>
+        string.Concat(value.Where(static c => !char.IsWhiteSpace(c)));
 
     private static bool IsInvalidDifficultyOrSizeError(string? error)
     {
@@ -569,13 +586,14 @@ public sealed class RankingsDataService(
                         report.Title = enrichedTitle;
                     }
 
-                    var percentile = TryResolvePlayerRankPercent(rankingsElement, report, queryContext);
+                    var percentile = TryResolvePlayerRankPercent(rankingsElement, report, queryContext, out var character);
                     if (!percentile.HasValue)
                     {
                         continue;
                     }
 
                     report.Percentile = percentile;
+                    CompRankingService.ApplyParseRank(report.Players[0], character);
                     foreach (var fight in report.Fights)
                     {
                         fight.Percentile = percentile;
@@ -588,8 +606,10 @@ public sealed class RankingsDataService(
     private static double? TryResolvePlayerRankPercent(
         JsonElement rankingsElement,
         RankingReport report,
-        RankingQueryContext queryContext)
+        RankingQueryContext queryContext,
+        out JsonElement character)
     {
+        character = default;
         if (!TryGetRankingsDataArray(rankingsElement, out var rankingsData))
         {
             return null;
@@ -620,7 +640,7 @@ public sealed class RankingsDataService(
                 continue;
             }
 
-            var rankPercent = TryFindBestCharacterRankPercent(rolesElement, primaryPlayer, queryContext);
+            var rankPercent = TryFindBestCharacterRankPercent(rolesElement, primaryPlayer, queryContext, out character);
             if (rankPercent.HasValue)
             {
                 return rankPercent;
@@ -633,8 +653,10 @@ public sealed class RankingsDataService(
     private static double? TryFindBestCharacterRankPercent(
         JsonElement rolesElement,
         RankingPlayer primaryPlayer,
-        RankingQueryContext queryContext)
+        RankingQueryContext queryContext,
+        out JsonElement bestCharacter)
     {
+        bestCharacter = default;
         var targetName = primaryPlayer.Name.Trim();
         var targetClass = NormalizeComparableToken(queryContext.ClassName);
         var targetSpec = NormalizeComparableToken(queryContext.SpecName);
@@ -692,6 +714,7 @@ public sealed class RankingsDataService(
                     bestMatchScore = matchScore;
                     bestAmountDelta = amountDelta;
                     bestRankPercent = rankPercent;
+                    bestCharacter = character;
                 }
             }
         }

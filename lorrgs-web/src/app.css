@@ -1,5 +1,6 @@
 :root {
-  --font-ui: 'Inter Variable', Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-ui:
+    'Inter Variable', Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: var(--font-ui);
   --surface-0: #f2f6fb;
   --surface-1: #ffffff;
@@ -11,6 +12,17 @@
   --accent: #1e7f8f;
   --accent-2: #318f87;
   --warn: #a55d20;
+  /* Warcraft Logs parse colours, darkened to stay readable on the light surfaces. */
+  --parse-gray: #666666;
+  --parse-green: #157a00;
+  --parse-blue: #005fd4;
+  --parse-purple: #8a2bd1;
+  --parse-orange: #b35900;
+  --parse-pink: #b8327a;
+  --parse-gold: #8a6d1f;
+  /* Output colours: damage (DPS) and healing (HPS). Stand-ins until matched to Warcraft Logs. */
+  --output-dps: #b8401f;
+  --output-hps: #1f7a36;
   font-family: var(--font-ui);
   line-height: 1.5;
   font-weight: 400;
@@ -43,4 +55,17 @@ body {
 
 #app {
   min-height: 100vh;
+}
+
+/* Warcraft Logs' own parse colours; grey is lightened from their #666 to stay readable here. */
+.theme-dark {
+  --parse-gray: #9d9d9d;
+  --parse-green: #1eff00;
+  --parse-blue: #0070ff;
+  --parse-purple: #a335ee;
+  --parse-orange: #ff8000;
+  --parse-pink: #e268a8;
+  --parse-gold: #e5cc80;
+  --output-dps: #ff7a59;
+  --output-hps: #5fd17a;
 }

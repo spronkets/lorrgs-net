@@ -180,6 +180,7 @@ public sealed class WorldDataEndpointTests(ApiEndpointFixture fixture)
     [InlineData("Mists of Pandaria")]
     [InlineData("mop")]
     [InlineData("classic_sod")]
+    [InlineData("Forever")]
     public async Task EditionAliasesAreAcceptedByThePipeline(string edition)
     {
         using var response = await fixture.Client.GetAsync(

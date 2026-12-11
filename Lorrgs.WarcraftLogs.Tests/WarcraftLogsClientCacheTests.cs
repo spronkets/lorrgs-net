@@ -145,6 +145,80 @@ public sealed class WarcraftLogsClientCacheTests : IDisposable
         Assert.Equal(expectedHit ? 1 : 2, handler.GraphQlRequests);
     }
 
+    public static TheoryData<string> EmptyRankingResponses => new()
+    {
+        """{"worldData":{"encounter":{"characterRankings":{"page":1,"count":0,"rankings":[]}}}}""",
+        """{"worldData":{"encounter":{"characterRankings":{"error":"Invalid class and spec specified."}}}}""",
+        """{"worldData":{"encounter":{"fightRankings":{"page":1,"rankings":[]}}}}""",
+        """{"worldData":{"encounter":null}}"""
+    };
+
+    [Theory]
+    [MemberData(nameof(EmptyRankingResponses))]
+    public async Task EmptyOrErroredRankingsExpireAfterTheShortTtl(string data)
+    {
+        using var handler = new QueueHandler($$"""{"data":{{data}}}""", $$"""{"data":{{data}}}""");
+        var client = fixture.CreateClient(handler);
+        await client.QueryGraphQLAsync("query Rankings");
+        var path = Assert.Single(Directory.GetFiles(fixture.CacheDirectory, "*.json"));
+
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(-59));
+        await client.QueryGraphQLAsync("query Rankings");
+        Assert.Equal(1, handler.GraphQlRequests);
+
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(-61));
+        await client.QueryGraphQLAsync("query Rankings");
+        Assert.Equal(2, handler.GraphQlRequests);
+    }
+
+    [Fact]
+    public async Task NonEmptyRankingsKeepTheFullTtl()
+    {
+        const string data = """{"worldData":{"encounter":{"characterRankings":{"page":1,"count":1,"rankings":[{"name":"A"}]}}}}""";
+        using var handler = new QueueHandler($$"""{"data":{{data}}}""");
+        var client = fixture.CreateClient(handler);
+        await client.QueryGraphQLAsync("query Rankings");
+        var path = Assert.Single(Directory.GetFiles(fixture.CacheDirectory, "*.json"));
+
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddDays(-9));
+        await client.QueryGraphQLAsync("query Rankings");
+
+        Assert.Equal(1, handler.GraphQlRequests);
+    }
+
+    [Fact]
+    public async Task EmptyRankingsTtlIsConfigurableButNeverExceedsTheMainTtl()
+    {
+        const string data = """{"worldData":{"encounter":{"characterRankings":{"rankings":[]}}}}""";
+        using var handler = new QueueHandler($$"""{"data":{{data}}}""");
+        var options = new Configuration.WarcraftLogsApiOptions
+        {
+            ClientId = "test", ClientSecret = "secret", BaseUrl = "https://wcl.test/api",
+            AuthUrl = "https://wcl.test/oauth/token",
+            GraphQlCacheTtl = TimeSpan.FromHours(2), EmptyRankingsCacheTtl = TimeSpan.FromDays(30)
+        };
+        var client = fixture.CreateClient(handler, options);
+        await client.QueryGraphQLAsync("query Rankings");
+        var path = Assert.Single(Directory.GetFiles(fixture.CacheDirectory, "*.json"));
+
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddHours(-3));
+
+        Assert.Null(await client.TryQueryGraphQLFromCacheAsync("query Rankings"));
+    }
+
+    [Theory]
+    [InlineData("""{"worldData":{"encounter":{"characterRankings":{"rankings":[{"name":"A"}]}}}}""", false)]
+    [InlineData("""{"worldData":{"zone":{"id":1}}}""", false)]
+    [InlineData("""{"reportData":{"report":{"fights":[]}}}""", false)]
+    [InlineData("""{"worldData":{"encounter":{"characterRankings":{"rankings":[]}}}}""", true)]
+    [InlineData("""{"worldData":{"encounter":{"fightRankings":{"error":"x"}}}}""", true)]
+    [InlineData("""{"worldData":{"encounter":{"characterRankings":null}}}""", true)]
+    public void IsEmptyRankingsDataRecognisesOnlyEmptyRankings(string data, bool expected)
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(data);
+        Assert.Equal(expected, WarcraftLogsClient.IsEmptyRankingsData(document.RootElement));
+    }
+
     [Fact]
     public async Task ConfiguredTimeSpanTtlIsUsedWithOneMinuteMinimum()
     {

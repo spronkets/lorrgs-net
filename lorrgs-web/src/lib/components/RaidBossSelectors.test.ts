@@ -54,7 +54,10 @@ describe('RaidBossSelectors', () => {
       raidIconUrl: '/other-raid.jpg',
       bosses: [{ ...props.bosses[0], iconName: 'other-boss' }]
     });
-    expect(container.querySelector('.selection-icon img')).toHaveAttribute('src', '/other-raid.jpg');
+    expect(container.querySelector('.selection-icon img')).toHaveAttribute(
+      'src',
+      '/other-raid.jpg'
+    );
     expect(container.querySelector('.boss-selector img')).toHaveAttribute(
       'src',
       'https://wow.zamimg.com/images/wow/icons/medium/other-boss.jpg'

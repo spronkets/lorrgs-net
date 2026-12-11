@@ -2,9 +2,11 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import type { RaidCatalog } from '../models/RaidCatalog';
 import EncounterFilters from './EncounterFilters.svelte';
+import { CUSTOM_EDITION_ORDER, CUSTOM_EDITIONS, TEST_EDITIONS } from '../testing/editionFixtures';
+import { expectEditionSelector } from '../testing/editionAssertions';
 
 const catalog: RaidCatalog = {
-  editions: [],
+  editions: TEST_EDITIONS,
   instances: {
     anniversary: [
       {
@@ -35,6 +37,65 @@ const catalog: RaidCatalog = {
 };
 
 describe('EncounterFilters', () => {
+  it('lists catalog editions in catalog order with catalog icons and marks the selection', () => {
+    const { container } = render(EncounterFilters, {
+      raidCatalog: { editions: CUSTOM_EDITIONS, instances: {} },
+      selectedVersion: 'Custom Edition'
+    });
+
+    expectEditionSelector(container, CUSTOM_EDITIONS, CUSTOM_EDITION_ORDER, 'Custom Edition');
+  });
+
+  it('lists the real editions with Forever first', () => {
+    const { container } = render(EncounterFilters, {
+      raidCatalog: catalog,
+      selectedVersion: 'Forever'
+    });
+
+    expectEditionSelector(
+      container,
+      TEST_EDITIONS,
+      ['Forever', 'Anniversary', 'Mists of Pandaria', 'Era', 'Season of Discovery', 'Retail'],
+      'Forever'
+    );
+  });
+
+  it('shows only the raids of the selected catalog edition slug', () => {
+    render(EncounterFilters, {
+      raidCatalog: {
+        editions: CUSTOM_EDITIONS,
+        instances: {
+          'custom-catalog': [
+            {
+              zoneId: 9001,
+              slug: 'custom-raid',
+              name: 'Custom Raid',
+              edition: 'custom-catalog',
+              phase: 1,
+              isAvailable: true,
+              bosses: [{ id: 1, slug: 'custom-boss', name: 'Custom Boss', mapped: false }]
+            }
+          ],
+          'later-catalog': [
+            {
+              zoneId: 9002,
+              slug: 'later-raid',
+              name: 'Later Raid',
+              edition: 'later-catalog',
+              phase: 1,
+              isAvailable: true,
+              bosses: []
+            }
+          ]
+        }
+      },
+      selectedVersion: 'Custom Edition'
+    });
+
+    expect(screen.getByRole('option', { name: 'Custom Raid' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Later Raid' })).not.toBeInTheDocument();
+  });
+
   it('changes edition and clears encounter selections, then presents the new raid and boss options', async () => {
     const oneditionchange = vi.fn();
     render(EncounterFilters, {

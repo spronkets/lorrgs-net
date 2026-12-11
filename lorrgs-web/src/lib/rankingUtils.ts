@@ -1,10 +1,19 @@
 import type { RankingReport } from './models/rankings/RankingReport';
 import type { RankingFilters } from './models/rankings/RankingFilters';
 import type { RankingSort } from './models/rankings/RankingSort';
+import type { SpecRankingData } from './models/SpecRankingData';
+import { timelineKey } from './timelineUtils';
 import type { RankingPlayer } from './models/RankingPlayer';
 
 function warcraftLogsHost(edition: string): string {
-  return { anniversary: 'fresh', mistsofpandaria: 'classic', era: 'vanilla' }[edition] ?? 'www';
+  return (
+    {
+      anniversary: 'fresh',
+      forever: 'forever',
+      mistsofpandaria: 'classic',
+      era: 'vanilla'
+    }[edition] ?? 'www'
+  );
 }
 
 export function getPlayerProfileLink(
@@ -12,7 +21,10 @@ export function getPlayerProfileLink(
   edition: string
 ): string | null {
   const region = normalizeRankingRegion(player?.serverRegion);
-  const server = (player?.serverSlug || player?.serverName || '').trim().toLowerCase().replace(/\s+/g, '-');
+  const server = (player?.serverSlug || player?.serverName || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-');
   const name = player?.name.trim().toLowerCase();
   if (!region || !server || !name) return null;
   return `https://${warcraftLogsHost(edition)}.warcraftlogs.com/character/${encodeURIComponent(region)}/${encodeURIComponent(server)}/${encodeURIComponent(name)}`;
@@ -175,9 +187,102 @@ export function getDisplayPercentile(value: unknown): string {
   return 'N/A';
 }
 
+/** Healers are ranked on healing per second; everyone else on damage per second. */
+export function getPerformanceUnit(
+  roleCode?: string | null,
+  metric?: string | null
+): 'DPS' | 'HPS' {
+  return roleCode === 'heal' || metric?.toLowerCase() === 'hps' ? 'HPS' : 'DPS';
+}
+
+/** Warcraft Logs parse colour bands, by the parse as Warcraft Logs shows it (rounded down). */
+export type ParseTier = 'gray' | 'green' | 'blue' | 'purple' | 'orange' | 'pink' | 'gold';
+
+function isParse(percent: unknown): percent is number {
+  return typeof percent === 'number' && Number.isFinite(percent) && percent >= 0 && percent <= 100;
+}
+
+export function getParseTier(percent: unknown): ParseTier | null {
+  if (!isParse(percent)) return null;
+  const parse = Math.floor(percent);
+  if (parse >= 100) return 'gold';
+  if (parse >= 99) return 'pink';
+  if (parse >= 95) return 'orange';
+  if (parse >= 75) return 'purple';
+  if (parse >= 50) return 'blue';
+  if (parse >= 25) return 'green';
+  return 'gray';
+}
+
+type ParseRankDetails = {
+  parseRank?: number | null;
+  parseRankApproximate?: boolean;
+  parseTotal?: number | null;
+} | null;
+
+/**
+ * The parts of "455 DPS (72, ~515 Top 28%)": the output amount and its unit, the Warcraft Logs parse (rankPercent, floored
+ * as Warcraft Logs shows it), and the rank among all parses ("~" when Warcraft Logs only estimates it,
+ * "#" when exact) with the share of parses at or above that rank. Unknown parts are null.
+ */
+export function getPerformanceParts(
+  performance: unknown,
+  unit: 'DPS' | 'HPS',
+  percent: unknown,
+  player?: ParseRankDetails
+): { amount: string; unit: 'DPS' | 'HPS'; parse: string | null; rank: string | null } {
+  const value = typeof performance === 'number' && Number.isFinite(performance) ? performance : 0;
+  const amount = value.toLocaleString(undefined, { maximumFractionDigits: 0 });
+  if (!isParse(percent)) return { amount, unit, parse: null, rank: null };
+  const rankValue = player?.parseRank;
+  let rank: string | null = null;
+  if (typeof rankValue === 'number' && Number.isFinite(rankValue) && rankValue > 0) {
+    const total = player?.parseTotal;
+    const top =
+      typeof total === 'number' && total > 0
+        ? ` Top ${Math.min(100, Math.max(1, Math.ceil((rankValue / total) * 100)))}%`
+        : '';
+    rank = `${player?.parseRankApproximate ? '~' : '#'}${rankValue.toLocaleString()}${top}`;
+  }
+  return { amount, unit, parse: String(Math.floor(percent)), rank };
+}
+
+/** The full performance label as plain text, e.g. "455 DPS (72, ~515 Top 28%)". */
+export function getPerformanceLabel(
+  performance: unknown,
+  unit: 'DPS' | 'HPS',
+  percent: unknown,
+  player?: ParseRankDetails
+): string {
+  const parts = getPerformanceParts(performance, unit, percent, player);
+  const output = `${parts.amount} ${parts.unit}`;
+  const { parse, rank } = parts;
+  if (!parse) return output;
+  return `${output} (${rank ? `${parse}, ${rank}` : parse})`;
+}
+
 export function getTopPercentLabel(value: unknown): string {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100)
     return 'N/A';
   const top = 100 - value;
   return `Top ${Math.max(1, Math.ceil(top))}%`;
+}
+
+/**
+ * Appends the next ranking window to what is already shown. Rows stay in rank order, rows already
+ * loaded are not repeated, and `updated` is kept so the rendered timeline (keyed on it) is not reset.
+ */
+export function appendRankingWindow(
+  current: SpecRankingData,
+  next: SpecRankingData
+): SpecRankingData {
+  const loaded = new Set(current.reports.map(timelineKey));
+  return {
+    ...current,
+    reports: [
+      ...current.reports,
+      ...next.reports.filter((report) => !loaded.has(timelineKey(report)))
+    ],
+    nextOffset: next.nextOffset ?? null
+  };
 }

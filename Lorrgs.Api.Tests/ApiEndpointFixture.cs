@@ -21,12 +21,14 @@ public sealed class ApiEndpointFixture : IAsyncLifetime, IAsyncDisposable
         builder.Logging.AddApplicationLogging();
         builder.WebHost.UseTestServer();
         builder.Services.AddApiFeatures();
+        builder.Services.AddApiResponseCompression();
         builder.Services.AddSingleton(upstreamFixture.CreateClient(Upstream));
         ConfigureServices?.Invoke(builder.Services);
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen(options =>
             options.SwaggerDoc("v1", new OpenApiInfo { Title = "Test API", Version = "v1" }));
         App = builder.Build();
+        App.UseResponseCompression();
         App.UseMiddleware<RequestLoggingMiddleware>();
         App.MapApi();
         App.UseSwagger();

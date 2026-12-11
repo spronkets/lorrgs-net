@@ -45,9 +45,9 @@
         {#each raidPhaseGroups as group (group.key)}
           <optgroup label={group.label}>
             {#each group.raids as raid (raid.slug)}
-              <option value={raid.slug} disabled={raid.isAvailable === false}
-                >{raid.name}{raid.raidSize ? ` (${raid.raidSize} players)` : ''}</option
-              >
+              <option value={raid.slug} disabled={raid.isAvailable === false}>
+                {raid.name}{raid.raidSize ? ` (${raid.raidSize} players)` : ''}
+              </option>
             {/each}
           </optgroup>
         {/each}

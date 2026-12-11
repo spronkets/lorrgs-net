@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  appendRankingWindow,
+  getParseTier,
+  getPerformanceLabel,
+  getPerformanceUnit,
   formatRankingDuration,
   getDisplayPercentile,
   getTopPercentLabel,
@@ -13,6 +17,7 @@ import {
   summarizeRankingReports
 } from './rankingUtils';
 import type { RankingFilters } from './models/rankings/RankingFilters';
+import type { SpecRankingData } from './models/SpecRankingData';
 
 const filters: RankingFilters = {
   region: '',
@@ -45,9 +50,9 @@ describe('ranking utilities', () => {
     expect(getPlayerProfileLink(player, 'anniversary')).toBe(
       'https://fresh.warcraftlogs.com/character/eu/thunderstrike/yunan'
     );
-    expect(getPlayerProfileLink({ ...player, serverRegion: 'NA', serverName: 'Area 52' }, 'retail')).toBe(
-      'https://www.warcraftlogs.com/character/us/area-52/yunan'
-    );
+    expect(
+      getPlayerProfileLink({ ...player, serverRegion: 'NA', serverName: 'Area 52' }, 'retail')
+    ).toBe('https://www.warcraftlogs.com/character/us/area-52/yunan');
     expect(getPlayerProfileLink({ ...player, serverSlug: 'canonical-realm' }, 'era')).toContain(
       '/character/eu/canonical-realm/yunan'
     );
@@ -180,5 +185,112 @@ describe('ranking utilities', () => {
     expect(params.get('fightId')).toBe('3');
     expect(params.get('autoAnalyze')).toBe('1');
     expect(getRotationAnalyzerLink({ reportId: ' ' })).toBeNull();
+  });
+});
+
+describe('appendRankingWindow', () => {
+  const report = (reportId: string, name: string) => ({
+    reportId,
+    title: reportId,
+    fights: [{ fightId: 1 }],
+    players: [{ playerId: 0, name }]
+  });
+  const page = (reports: ReturnType<typeof report>[], nextOffset: number | null, updated: string) =>
+    ({
+      specSlug: 'retribution-paladin',
+      bossSlug: 'onyxia',
+      difficulty: 'normal',
+      metric: 'dps',
+      updated,
+      isDirty: false,
+      percentile: null,
+      reports,
+      nextOffset
+    }) as unknown as SpecRankingData;
+
+  it('appends in rank order, skips rows already loaded and keeps the first window timestamp', () => {
+    const merged = appendRankingWindow(
+      page([report('A', 'One'), report('B', 'Two')], 2, 'first'),
+      page([report('B', 'Two'), report('C', 'Three')], 4, 'second')
+    );
+    expect(merged.reports.map((row) => row.reportId)).toEqual(['A', 'B', 'C']);
+    expect(merged.updated).toBe('first');
+    expect(merged.nextOffset).toBe(4);
+  });
+
+  it('clears nextOffset when the last window arrives', () => {
+    const merged = appendRankingWindow(
+      page([report('A', 'One')], 1, 'first'),
+      page([report('B', 'Two')], null, 'second')
+    );
+    expect(merged.nextOffset).toBeNull();
+  });
+});
+
+describe('getPerformanceLabel', () => {
+  it('shows output, parse, rank and the rank share of all parses', () => {
+    expect(
+      getPerformanceLabel(455.29, 'DPS', 72, {
+        parseRank: 515,
+        parseRankApproximate: true,
+        parseTotal: 1841
+      })
+    ).toBe('455 DPS (72, ~515 Top 28%)');
+    expect(getPerformanceLabel(2116, 'HPS', 91, { parseRank: 151, parseTotal: 1841 })).toBe(
+      '2,116 HPS (91, #151 Top 9%)'
+    );
+    expect(getPerformanceLabel(900, 'DPS', 100, { parseRank: 1, parseTotal: 5000 })).toBe(
+      '900 DPS (100, #1 Top 1%)'
+    );
+  });
+
+  it('floors the parse like Warcraft Logs and leaves out missing parts', () => {
+    expect(getPerformanceLabel(10, 'DPS', 99.9)).toBe('10 DPS (99)');
+    expect(getPerformanceLabel(10, 'DPS', 50, { parseRank: 3 })).toBe('10 DPS (50, #3)');
+    expect(getPerformanceLabel(10, 'DPS', 50, { parseRank: null, parseTotal: 9 })).toBe(
+      '10 DPS (50)'
+    );
+  });
+
+  it('shows only the output when the parse is unknown', () => {
+    for (const value of [null, undefined, NaN, -1, 101, '90'])
+      expect(getPerformanceLabel(455, 'DPS', value)).toBe('455 DPS');
+    expect(getPerformanceLabel(undefined, 'DPS', null)).toBe('0 DPS');
+  });
+});
+
+describe('getPerformanceUnit', () => {
+  it('uses HPS for healers and hps rankings, DPS otherwise', () => {
+    expect(getPerformanceUnit('heal')).toBe('HPS');
+    expect(getPerformanceUnit(undefined, 'hps')).toBe('HPS');
+    expect(getPerformanceUnit('tank')).toBe('DPS');
+    expect(getPerformanceUnit('mdps', 'dps')).toBe('DPS');
+    expect(getPerformanceUnit()).toBe('DPS');
+  });
+});
+
+describe('getParseTier', () => {
+  it('uses the Warcraft Logs colour bands on the rounded-down parse', () => {
+    const cases: [number, string][] = [
+      [0, 'gray'],
+      [24.9, 'gray'],
+      [25, 'green'],
+      [49.9, 'green'],
+      [50, 'blue'],
+      [74.9, 'blue'],
+      [75, 'purple'],
+      [94.9, 'purple'],
+      [95, 'orange'],
+      [98.9, 'orange'],
+      [99, 'pink'],
+      [99.99, 'pink'],
+      [100, 'gold']
+    ];
+    for (const [parse, tier] of cases) expect(getParseTier(parse), String(parse)).toBe(tier);
+  });
+
+  it('has no band for an unknown parse', () => {
+    for (const value of [null, undefined, NaN, -1, 101, '90'])
+      expect(getParseTier(value)).toBeNull();
   });
 });

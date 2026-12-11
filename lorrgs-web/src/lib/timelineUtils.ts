@@ -13,12 +13,19 @@ export function timelinePreview(
   zoom: number,
   viewportWidth: number
 ) {
-  const timestamp = Math.max(0, Math.min(duration,
-    ((clientX - rect.left) / Math.max(1, rect.width)) * axisDuration));
+  const timestamp = Math.max(
+    0,
+    Math.min(duration, ((clientX - rect.left) / Math.max(1, rect.width)) * axisDuration)
+  );
   const previewWidth = Math.max(1, Math.min(360, viewportWidth - 16) - 18);
   const previewZoom = TIMELINE_ZOOM_LEVELS[TIMELINE_ZOOM_LEVELS.length - 1];
-  const span = Math.max(1, Math.min(duration,
-    (previewWidth * axisDuration) / Math.max(1, rect.width * (previewZoom / zoom))));
+  const span = Math.max(
+    1,
+    Math.min(
+      duration,
+      (previewWidth * axisDuration) / Math.max(1, rect.width * (previewZoom / zoom))
+    )
+  );
   return {
     timestamp,
     start: Math.max(0, Math.min(timestamp - span / 2, duration - span)),
@@ -46,8 +53,8 @@ export function timelineKey(report: RankingReport): string {
 
 export function canLoadTimeline(report: RankingReport): boolean {
   return Boolean(
-    report.fights?.[0]?.fightId > 0 &&
-    (report.players?.[0]?.name || report.players?.[0]?.playerId > 0)
+    (report.fights?.[0]?.fightId ?? 0) > 0 &&
+    (report.players?.[0]?.name || (report.players?.[0]?.playerId ?? 0) > 0)
   );
 }
 

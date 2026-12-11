@@ -51,6 +51,15 @@ Each catalog row contains exact IDs and names:
 - zone summary rows: `edition`, `expansionId`, `expansionName`, `zoneId`, `zoneName`, `encounterCount`
 - encounter detail rows: `edition`, `expansionId`, `expansionName`, `zoneId`, `zoneName`, `encounterId`, `encounterName`, `journalID`
 
+## WoW Forever (checked 2026-12-11)
+
+- Endpoints: `https://forever.warcraftlogs.com/api/v2/client` and `https://forever.warcraftlogs.com/oauth/token`.
+- The Forever API requires the API key to be opted into the new API rate limits (https://forever.warcraftlogs.com/profile); keys created on or after 2026-09-29 are opted in automatically. Keys that are not opted in get HTTP 401 with an opt-in message.
+- Opted-in limits: 1,000 request points and 250 database points per 60-minute window, combined across all of the account's API clients. Responses also carry `x-ratelimit-limit` / `x-ratelimit-remaining` headers.
+- Forever expansion: id `3001`. Zones: `3000` Dungeons, `3001` Onyxia, `3002` Hyjal Summit, `3003` Barrow Deeps.
+  Zones `3004`–`3006` repeat those raids with encounter IDs offset by 50000 (e.g. `301084`, `53349`) and have no rankings; `3500`–`3503` are "Complete Raid" zones.
+- Website links for Forever reports and characters use the `forever.warcraftlogs.com` host.
+
 ## Transport and Authentication
 
 ### OAuth

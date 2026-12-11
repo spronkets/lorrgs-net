@@ -26,7 +26,11 @@ describe('spell classification', () => {
     expect(combined).toHaveLength(4);
     expect(combined.filter((event) => event.spellId === 2)).toHaveLength(1);
     expect(combined.find((event) => event.spellId === 3)?.displayBelow).toBe(true);
-    const hiddenCasts = withResourceLanes(allEvents.filter((event) => event.kind === 'buff'), spells, allEvents);
+    const hiddenCasts = withResourceLanes(
+      allEvents.filter((event) => event.kind === 'buff'),
+      spells,
+      allEvents
+    );
     expect(hiddenCasts.find((event) => event.spellId === 1)?.displayBelow).toBe(false);
     expect(hiddenCasts.find((event) => event.spellId === 2)?.displayBelow).toBe(false);
     expect(hiddenCasts.find((event) => event.spellId === 3)?.displayBelow).toBe(false);
@@ -40,8 +44,9 @@ describe('spell classification', () => {
       { spellId: 2, timestamp: 2000, duration: null, kind: 'mana-returned', sourceName: 'Bob' },
       { spellId: 1, timestamp: 3000, duration: null, kind: 'damage', sourceName: 'Alice' }
     ];
-    expect(withResourceLanes(events, [], events, true, 'Alice').map((event) => event.displayBelow))
-      .toEqual([false, false, true, false, true, true]);
+    expect(
+      withResourceLanes(events, [], events, true, 'Alice').map((event) => event.displayBelow)
+    ).toEqual([false, false, true, false, true, true]);
   });
   it('keeps defensive casts and buffs above regardless of incoming-heal visibility', () => {
     const spells = [
@@ -58,7 +63,9 @@ describe('spell classification', () => {
     for (const enabled of [false, true]) {
       const lanes = withResourceLanes(events, spells, events, enabled);
       expect(lanes).toHaveLength(4);
-      expect(lanes.filter((event) => event.spellId !== 3).every((event) => !event.displayBelow)).toBe(true);
+      expect(
+        lanes.filter((event) => event.spellId !== 3).every((event) => !event.displayBelow)
+      ).toBe(true);
       expect(lanes.find((event) => event.spellId === 3)?.displayBelow).toBe(enabled);
     }
   });

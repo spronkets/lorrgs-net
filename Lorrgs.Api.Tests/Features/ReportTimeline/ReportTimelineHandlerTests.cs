@@ -40,6 +40,7 @@ public sealed class ReportTimelineHandlerTests
     [InlineData("mistsofpandaria", false)]
     [InlineData("era", false)]
     [InlineData("classic_sod", false)]
+    [InlineData("forever", false)]
     public async Task GetForwardsPlayerSelectionSpecAndCancellation(string edition, bool useSourceId)
     {
         var service = new TimelineService();

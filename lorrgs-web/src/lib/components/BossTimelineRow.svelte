@@ -13,9 +13,18 @@
   import type { RankingReport } from '../models/RankingReport';
   import type { TimelineMagnification } from '../models/TimelineMagnification';
   import { withResourceLanes } from '../spellClassification';
-  import { spellIconUrl, timelineTime, timelinePreview, TIMELINE_ZOOM_LEVELS,
-    visibleTimelineEvents, timelineEventTop, timelineEventDetail, resourceEventColor,
-    spellAppearance, isResourceHit } from '../timelineUtils';
+  import {
+    spellIconUrl,
+    timelineTime,
+    timelinePreview,
+    TIMELINE_ZOOM_LEVELS,
+    visibleTimelineEvents,
+    timelineEventTop,
+    timelineEventDetail,
+    resourceEventColor,
+    spellAppearance,
+    isResourceHit
+  } from '../timelineUtils';
 
   type Props = {
     compositionMode?: boolean;
@@ -66,16 +75,34 @@
   let error = $state('');
   let attempt = $state(0);
   let showActorRows = $state(false);
-  const previewTimeline = $derived(timeline ? {
-    ...timeline,
-    sourceId: 0,
-    playerName: timeline.name
-  } : null);
-  const allEvents = $derived(previewTimeline ? withResourceLanes(
-    visibleTimelineEvents(previewTimeline, hidden, {
-      showCasts, showBuffs, showDeaths, showDirectHeals, showHots, showDamageTaken, showManaReceived
-    }), previewTimeline.spells, previewTimeline.events, showReceivedBuffs, previewTimeline.playerName
-  ) : []);
+  const previewTimeline = $derived(
+    timeline
+      ? {
+          ...timeline,
+          sourceId: 0,
+          playerName: timeline.name
+        }
+      : null
+  );
+  const allEvents = $derived(
+    previewTimeline
+      ? withResourceLanes(
+          visibleTimelineEvents(previewTimeline, hidden, {
+            showCasts,
+            showBuffs,
+            showDeaths,
+            showDirectHeals,
+            showHots,
+            showDamageTaken,
+            showManaReceived
+          }),
+          previewTimeline.spells,
+          previewTimeline.events,
+          showReceivedBuffs,
+          previewTimeline.playerName
+        )
+      : []
+  );
   const actorRows = $derived.by(() => {
     if (!timeline) return [] as Array<{ name: string; events: typeof allEvents }>;
     const rows = new SvelteMap<string, typeof allEvents>();
@@ -102,26 +129,36 @@
     return events.some((event) => event.displayBelow) ? 108 : 68;
   }
   function updateMagnifier(mouse: MouseEvent, rowEvents: typeof allEvents) {
-    if (!previewTimeline || !(mouse.currentTarget instanceof HTMLElement) ||
-        zoom === TIMELINE_ZOOM_LEVELS.at(-1)) {
+    if (
+      !previewTimeline ||
+      !(mouse.currentTarget instanceof HTMLElement) ||
+      zoom === TIMELINE_ZOOM_LEVELS.at(-1)
+    ) {
       magnifier = null;
       return;
     }
     const track = mouse.currentTarget.closest('.track');
     if (!(track instanceof HTMLElement)) return;
-    const eventElement = mouse.target instanceof Element
-      ? mouse.target.closest('[data-event-index]') : null;
+    const eventElement =
+      mouse.target instanceof Element ? mouse.target.closest('[data-event-index]') : null;
     magnifier = {
       timeline: previewTimeline,
       boss: true,
       events: rowEvents,
       mergedResources: true,
       hoveredEvent: eventElement
-        ? rowEvents[Number(eventElement.getAttribute('data-event-index'))] : undefined,
+        ? rowEvents[Number(eventElement.getAttribute('data-event-index'))]
+        : undefined,
       phases: timeline?.phases,
       showIcons,
-      ...timelinePreview(track.getBoundingClientRect(), mouse.clientX,
-        previewTimeline.duration, axisDuration, zoom, window.innerWidth),
+      ...timelinePreview(
+        track.getBoundingClientRect(),
+        mouse.clientX,
+        previewTimeline.duration,
+        axisDuration,
+        zoom,
+        window.innerWidth
+      ),
       x: mouse.clientX,
       y: mouse.clientY
     };
@@ -169,14 +206,23 @@
 </script>
 
 {#snippet renderTrack(rowEvents, label, rowKey, showPhases, showEmptyState)}
-  <div class="track" role="group" aria-label={label}
+  <div
+    class="track"
+    role="group"
+    aria-label={label}
     style:height={`${rowHeight(rowEvents)}px`}
     onmousemove={(mouse) => updateMagnifier(mouse, rowEvents)}
-    onblur={() => { if (magnifier) magnifier = null; }}
+    onblur={() => {
+      if (magnifier) magnifier = null;
+    }}
     onmouseout={(mouse) => {
-      if (!(mouse.relatedTarget instanceof Node) || !mouse.currentTarget.contains(mouse.relatedTarget))
+      if (
+        !(mouse.relatedTarget instanceof Node) ||
+        !mouse.currentTarget.contains(mouse.relatedTarget)
+      )
         magnifier = null;
-    }}>
+    }}
+  >
     {#each ticks as tick (tick)}
       <span class="gridline" style={`left: ${(tick / axisDuration) * 100}%`}></span>
     {/each}
@@ -192,61 +238,78 @@
             data-outline="true"
             data-size="small"
             type="button"
-            onclick={() => attempt++}>Retry boss timeline</button
+            onclick={() => attempt++}
           >
+            Retry boss timeline
+          </button>
         </Alert>
       </div>
     {:else if timeline}
       {#if showPhases}
         <TimelinePhases phases={timeline.phases} {axisDuration} />
       {/if}
-      {#if magnifier?.timeline.reportCode === timeline.reportCode &&
-        magnifier.timeline.fightId === timeline.fightId &&
-        magnifier.timeline.sourceId === 0 &&
-        magnifier.events === rowEvents}
-        <span class="magnified-section"
-          style={`left: ${magnifier.start / axisDuration * 100}%; width: ${magnifier.span / axisDuration * 100}%`}
-          aria-hidden="true"></span>
+      {#if magnifier?.timeline.reportCode === timeline.reportCode && magnifier.timeline.fightId === timeline.fightId && magnifier.timeline.sourceId === 0 && magnifier.events === rowEvents}
+        <span
+          class="magnified-section"
+          style={`left: ${(magnifier.start / axisDuration) * 100}%; width: ${(magnifier.span / axisDuration) * 100}%`}
+          aria-hidden="true"
+        ></span>
       {/if}
       {#each rowEvents as event, index (`${rowKey}-${index}`)}
         {@const spell = timeline.spells.find((item) => item.id === event.spellId)}
-        {@const title = event.kind === 'cast'
-          ? `${timelineTime(event.timestamp)} · ${spell?.name || `Spell ${event.spellId}`}`
-          : timelineEventDetail(event, spell)}
-        {@const color = resourceEventColor(event, spell) ?? spellAppearance(spell, event.kind === 'cast').color}
+        {@const title =
+          event.kind === 'cast'
+            ? `${timelineTime(event.timestamp)} · ${spell?.name || `Spell ${event.spellId}`}`
+            : timelineEventDetail(event, spell)}
+        {@const color =
+          resourceEventColor(event, spell) ?? spellAppearance(spell, event.kind === 'cast').color}
         {#if event.kind === 'cast' || isResourceHit(event) || event.displayBelow}
-          <span class="cast-connectors"
+          <span
+            class="cast-connectors"
             class:below={event.displayBelow}
             class:instant={event.castStart == null || event.castStart === event.timestamp}
-            style={`--spell-color: ${color}; left: ${(event.castStart ?? event.timestamp) / axisDuration * 100}%; width: ${(event.timestamp - (event.castStart ?? event.timestamp)) / axisDuration * 100}%; top: ${event.displayBelow ? 47 : timelineEventTop(event)}px`}
-            aria-hidden="true"></span>
+            style={`--spell-color: ${color}; left: ${((event.castStart ?? event.timestamp) / axisDuration) * 100}%; width: ${((event.timestamp - (event.castStart ?? event.timestamp)) / axisDuration) * 100}%; top: ${event.displayBelow ? 47 : timelineEventTop(event)}px`}
+            aria-hidden="true"
+          ></span>
         {/if}
-        {#if event.kind === 'cast' && event.castStart != null || event.displayBelow && event.kind === 'buff'}
+        {#if (event.kind === 'cast' && event.castStart != null) || (event.displayBelow && event.kind === 'buff')}
           {@const start = event.castStart ?? event.timestamp}
-          {@const end = event.kind === 'buff' ? event.timestamp + (event.duration ?? 0) : event.timestamp}
-          <span class="cast-window"
-            style={`left: ${start / axisDuration * 100}%; width: ${(end - start) / axisDuration * 100}%; --spell-color: ${color}`}
-            aria-label={title}></span>
+          {@const end =
+            event.kind === 'buff' ? event.timestamp + (event.duration ?? 0) : event.timestamp}
+          <span
+            class="cast-window"
+            style={`left: ${(start / axisDuration) * 100}%; width: ${((end - start) / axisDuration) * 100}%; --spell-color: ${color}`}
+            aria-label={title}
+          ></span>
         {/if}
         <button
-          class={['button', ['boss-timeline-row-button', 'boss-event',
-            { buff: event.kind === 'buff' && !event.displayBelow, death: event.kind === 'death',
-              'cast-icon': event.kind === 'cast' || isResourceHit(event) || event.displayBelow }]]}
+          class={[
+            'button',
+            [
+              'boss-timeline-row-button',
+              'boss-event',
+              {
+                buff: event.kind === 'buff' && !event.displayBelow,
+                death: event.kind === 'death',
+                'cast-icon': event.kind === 'cast' || isResourceHit(event) || event.displayBelow
+              }
+            ]
+          ]}
           data-tone="unstyled"
           data-outline="false"
           data-size="medium"
           type="button"
           data-event-index={index}
           onmouseenter={(mouse) => updateMagnifier(mouse, rowEvents)}
-          style={`left: ${(event.timestamp / axisDuration) * 100}%; top: ${timelineEventTop(event)}px; width: ${event.kind === 'buff' && !event.displayBelow ? `max(2px, ${(event.duration ?? 0) / axisDuration * 100}%)` : event.kind === 'death' ? '2px' : '22px'}; --spell-color: ${color}`}
+          style={`left: ${(event.timestamp / axisDuration) * 100}%; top: ${timelineEventTop(event)}px; width: ${event.kind === 'buff' && !event.displayBelow ? `max(2px, ${((event.duration ?? 0) / axisDuration) * 100}%)` : event.kind === 'death' ? '2px' : '22px'}; --spell-color: ${color}`}
           aria-label={title}
         >
           {#if event.kind === 'death'}
             <span aria-hidden="true">†</span>
           {:else if event.kind !== 'buff' || event.displayBelow}
-          {#if showIcons && spellIconUrl(spell?.icon ?? null)}
-            <img src={spellIconUrl(spell?.icon ?? null)} alt="" loading="lazy" />
-          {:else}<span aria-hidden="true">◆</span>{/if}
+            {#if showIcons && spellIconUrl(spell?.icon ?? null)}
+              <img src={spellIconUrl(spell?.icon ?? null)} alt="" loading="lazy" />
+            {:else}<span aria-hidden="true">◆</span>{/if}
           {/if}
         </button>
       {/each}
@@ -269,14 +332,12 @@
 
 <div class="boss-row" class:expandable={actorRows.length > 0} aria-label="Boss reference timeline">
   {#if !compositionMode}
-  <div class="position-placeholder" aria-hidden="true">
-    <Skull size={20} aria-hidden="true" />
-  </div>
+    <div class="position-placeholder" aria-hidden="true">
+      <Skull size={20} aria-hidden="true" />
+    </div>
   {/if}
   <div class="identity">
-    <div class="boss-heading"
-      title="Boss abilities and phases from the selected reference report."
-    >
+    <div class="boss-heading" title="Boss abilities and phases from the selected reference report.">
       <BossIcon slug={bossSlug} iconName={bossIconName} size={24} />
       <span>{timeline?.name || report.fights?.[0]?.name || 'Boss'}</span>
     </div>
@@ -327,7 +388,13 @@
         <div class="identity add-identity">
           <span class="add-name">{actor.name}</span>
         </div>
-        {@render renderTrack(actor.events, `Enemy ability timeline for ${actor.name}`, actor.name, false, false)}
+        {@render renderTrack(
+          actor.events,
+          `Enemy ability timeline for ${actor.name}`,
+          actor.name,
+          false,
+          false
+        )}
       </div>
     {/each}
   </div>

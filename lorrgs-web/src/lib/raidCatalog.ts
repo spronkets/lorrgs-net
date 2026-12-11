@@ -1,58 +1,81 @@
 import type { RaidInstance } from './models/RaidInstance';
 import type { RaidPhaseGroup } from './models/RaidPhaseGroup';
 import type { RaidCatalog } from './models/RaidCatalog';
+import type { RaidEdition } from './models/RaidEdition';
 import type { RaidBossOption } from './models/RaidBossOption';
 import type { WowClassLike } from './models/WowClassLike';
 import type { WowSpecLike } from './models/WowSpecLike';
 
-export const EDITION_OPTIONS = [
-  'Anniversary',
-  'Forever',
-  'Mists of Pandaria',
-  'Era',
-  'Season of Discovery',
-  'Retail'
-];
+// Edition metadata (order, display names, slugs, classes, difficulties) comes from the
+// backend raid catalog. A "version" is an edition's display name, which is also the value
+// of the `edition` query parameter.
 
-export const DISABLED_EDITION_OPTIONS = ['Forever'];
+export type DifficultyOption = { value: number; label: string };
 
-const versionToEditionSlug: Record<string, string> = {
-  Anniversary: 'anniversary',
-  Era: 'classic',
-  Retail: 'retail',
-  'Mists of Pandaria': 'mop',
-  'Season of Discovery': 'classic_sod'
-};
+const EDITION_ICON_BASE = '/images/wow/editions/';
+const FALLBACK_EDITION_ICON = `${EDITION_ICON_BASE}classic.png`;
 
-const versionToApiEditionSlug: Record<string, string> = {
-  Anniversary: 'anniversary',
-  Era: 'era',
-  Retail: 'retail',
-  'Mists of Pandaria': 'mop',
-  'Season of Discovery': 'classic_sod'
-};
-
-const versionToClassIds: Record<string, number[]> = {
-  Anniversary: [1, 2, 3, 4, 5, 7, 8, 9, 11],
-  Era: [1, 2, 3, 4, 5, 7, 8, 9, 11],
-  Retail: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
-  'Mists of Pandaria': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-  'Season of Discovery': [1, 2, 3, 4, 5, 7, 8, 9, 11]
-};
-
-export function getEditionSlug(version: string): string {
-  return versionToEditionSlug[version] || '';
+export function getEditions(catalog: RaidCatalog | null | undefined): RaidEdition[] {
+  return (catalog?.editions ?? []).slice().sort((left, right) => left.order - right.order);
 }
 
-export function getApiEditionSlug(version: string): string {
-  return versionToApiEditionSlug[version] || '';
+export function getEditionOptions(catalog: RaidCatalog | null | undefined): string[] {
+  return getEditions(catalog).map((edition) => edition.name);
+}
+
+export function findEdition(
+  catalog: RaidCatalog | null | undefined,
+  version: string
+): RaidEdition | undefined {
+  const key = String(version || '')
+    .trim()
+    .toLowerCase();
+  if (!key) return undefined;
+  return catalog?.editions?.find((edition) => edition.name.toLowerCase() === key);
+}
+
+export function getEditionSlug(catalog: RaidCatalog | null | undefined, version: string): string {
+  return findEdition(catalog, version)?.slug || '';
+}
+
+export function getApiEditionSlug(
+  catalog: RaidCatalog | null | undefined,
+  version: string
+): string {
+  return findEdition(catalog, version)?.apiSlug || '';
+}
+
+export function getEditionIconUrl(
+  catalog: RaidCatalog | null | undefined,
+  version: string
+): string {
+  const icon = findEdition(catalog, version)?.icon;
+  return icon ? `${EDITION_ICON_BASE}${icon}` : FALLBACK_EDITION_ICON;
+}
+
+export function getDifficultyOptions(
+  catalog: RaidCatalog | null | undefined,
+  version: string
+): DifficultyOption[] {
+  return (findEdition(catalog, version)?.difficulties ?? []).map((difficulty) => ({
+    value: difficulty.id,
+    label: difficulty.name
+  }));
+}
+
+export function getDefaultDifficultyId(
+  catalog: RaidCatalog | null | undefined,
+  version: string
+): number {
+  const edition = findEdition(catalog, version);
+  return edition?.defaultDifficultyId || edition?.difficulties?.[0]?.id || 0;
 }
 
 export function getRaidsForEdition(
   catalog: RaidCatalog | null | undefined,
   edition: string
 ): RaidInstance[] {
-  const editionSlug = getEditionSlug(edition);
+  const editionSlug = getEditionSlug(catalog, edition);
   if (!editionSlug) {
     return [];
   }
@@ -140,7 +163,7 @@ export function groupRaidsByPhase(raids: RaidInstance[] | null | undefined): Rai
     const phase = raid.phase || 0;
     const worldBoss = isWorldBossRaid(raid);
 
-    const fallbackPhase = worldBoss ? null : phase > 0 ? phase : 999;
+    const fallbackPhase = phase > 0 ? phase : 999;
     const key = worldBoss ? 'world-bosses' : `phase-${fallbackPhase}`;
     const label = worldBoss ? 'World Bosses' : `Phase ${fallbackPhase}`;
     const phaseValue = worldBoss ? null : fallbackPhase;
@@ -171,15 +194,19 @@ export function groupRaidsByPhase(raids: RaidInstance[] | null | undefined): Rai
     }));
 }
 
-export function getAllowedClassIds(version: string): number[] {
-  return versionToClassIds[version] || [];
+export function getAllowedClassIds(
+  catalog: RaidCatalog | null | undefined,
+  version: string
+): number[] {
+  return findEdition(catalog, version)?.classIds ?? [];
 }
 
 export function getAvailableClassesForVersion(
   classes: WowClassLike[] | null | undefined,
+  catalog: RaidCatalog | null | undefined,
   version: string
 ): WowClassLike[] {
-  const allowedClassIds = new Set(getAllowedClassIds(version));
+  const allowedClassIds = new Set(getAllowedClassIds(catalog, version));
   if (!allowedClassIds.size) {
     return classes || [];
   }
@@ -189,9 +216,10 @@ export function getAvailableClassesForVersion(
 
 export function getAvailableSpecsForVersion(
   specs: WowSpecLike[] | null | undefined,
+  catalog: RaidCatalog | null | undefined,
   version: string
 ): WowSpecLike[] {
-  const allowedClassIds = new Set(getAllowedClassIds(version));
+  const allowedClassIds = new Set(getAllowedClassIds(catalog, version));
   if (!allowedClassIds.size) {
     return specs || [];
   }

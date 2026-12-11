@@ -3,6 +3,12 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { getBossTimeline, getReportTimeline, getSpecRankings, lookupReport } from '../lib/api';
 import { bossResponse, response, rows } from '../lib/testing/timelineFixtures';
 import HomePage from './HomePage.svelte';
+import {
+  CUSTOM_EDITION_ORDER,
+  CUSTOM_EDITIONS,
+  TEST_EDITIONS
+} from '../lib/testing/editionFixtures';
+import { expectEditionSelector } from '../lib/testing/editionAssertions';
 
 vi.mock('../lib/api', () => ({
   getSpecRankings: vi.fn(),
@@ -30,7 +36,7 @@ const worldData = {
   roles: [{ id: 1, name: 'Damage', nameSlug: 'damage', code: 'dps', color: '#ffffff' }]
 };
 const raidCatalog = {
-  editions: [],
+  editions: TEST_EDITIONS,
   instances: {
     anniversary: [
       {
@@ -47,7 +53,7 @@ const raidCatalog = {
 };
 
 const retailRaidCatalog = {
-  editions: [],
+  editions: TEST_EDITIONS,
   instances: {
     retail: [
       {
@@ -73,22 +79,43 @@ function renderPage() {
 }
 
 it('resolves a linked fight before requesting rankings and corrects the encounter in the URL', async () => {
-  window.history.replaceState({}, '',
+  window.history.replaceState(
+    {},
+    '',
     '/?page=spec&edition=Anniversary&raid=hyjalsummit&boss=archimonde&spec=retribution-paladin&reportCode=LinkedReport&fightId=30'
   );
   vi.mocked(lookupReport).mockResolvedValue({
-    reportData: { report: {
-      code: 'LinkedReport', title: 'Linked Illidan', startTime: 0,
-      fights: [{ id: 30, name: 'Illidan Stormrage', encounterID: 50609, kill: true,
-        difficulty: 3, startTime: 1000, endTime: 301000 }]
-    } }
+    reportData: {
+      report: {
+        code: 'LinkedReport',
+        title: 'Linked Illidan',
+        startTime: 0,
+        fights: [
+          {
+            id: 30,
+            name: 'Illidan Stormrage',
+            encounterID: 50609,
+            kill: true,
+            difficulty: 3,
+            startTime: 1000,
+            endTime: 301000
+          }
+        ]
+      }
+    }
   });
   vi.mocked(getSpecRankings).mockResolvedValue({
-    specSlug: 'retribution-paladin', bossSlug: 'illidan-stormrage', difficulty: 'normal',
-    metric: 'dps', updated: '', isDirty: false, percentile: null, reports: rows.map(row => row.report)
+    specSlug: 'retribution-paladin',
+    bossSlug: 'illidan-stormrage',
+    difficulty: 'normal',
+    metric: 'dps',
+    updated: '',
+    isDirty: false,
+    percentile: null,
+    reports: rows.map((row) => row.report)
   });
-  vi.mocked(getBossTimeline).mockImplementation(async report => bossResponse(report));
-  vi.mocked(getReportTimeline).mockImplementation(async report => response(report));
+  vi.mocked(getBossTimeline).mockImplementation(async (report) => bossResponse(report));
+  vi.mocked(getReportTimeline).mockImplementation(async (report) => response(report));
   renderPage();
   await screen.findByText('vs.');
   await waitFor(() => {
@@ -105,13 +132,19 @@ it('resolves a linked fight before requesting rankings and corrects the encounte
   expect(new URLSearchParams(window.location.search).get('boss')).toBe('illidan-stormrage');
   await screen.findByText(/Boss reference: Linked Illidan, fight 30/);
   expect(getBossTimeline).toHaveBeenCalledWith(
-    expect.objectContaining({ reportId: 'LinkedReport', fights: [expect.objectContaining({ fightId: 30 })] }),
-    'anniversary', expect.any(AbortSignal)
+    expect.objectContaining({
+      reportId: 'LinkedReport',
+      fights: [expect.objectContaining({ fightId: 30 })]
+    }),
+    'anniversary',
+    expect.any(AbortSignal)
   );
 });
 
 it('surfaces linked report errors instead of loading rankings for a mismatched encounter', async () => {
-  window.history.replaceState({}, '',
+  window.history.replaceState(
+    {},
+    '',
     '/?edition=Anniversary&raid=blacktemple&boss=illidan-stormrage&spec=retribution-paladin&reportCode=LinkedReport&fightId=0'
   );
   const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -263,7 +296,7 @@ it('selects an encounter before loading, then exposes API errors and lets the us
 
 it('reports missing encounter mappings and distinguishes an empty ranking response', async () => {
   const unmappedRaidCatalog = {
-    editions: [],
+    editions: TEST_EDITIONS,
     instances: {
       anniversary: [
         {
@@ -380,4 +413,194 @@ it('falls back invalid query sort and difficulty values to default shareable par
     'anniversary',
     expect.objectContaining({ difficultyId: 3 })
   );
+});
+
+const customWorldData = {
+  ...worldData,
+  bosses: [{ id: 9101, nameSlug: 'custom-boss', raidId: 9001, icon: 'custom.jpg' }],
+  classes: [
+    ...worldData.classes,
+    { id: 3, name: 'Hunter', nameSlug: 'hunter', color: '#abd473', maskId: 4 }
+  ],
+  specs: [
+    ...worldData.specs,
+    {
+      id: 253,
+      name: 'Beast Mastery',
+      nameSlug: 'beast-mastery',
+      fullName: 'Beast Mastery Hunter',
+      fullNameSlug: 'beast-mastery-hunter',
+      classId: 3,
+      roleId: 1
+    }
+  ]
+};
+
+const customRaidCatalog = {
+  editions: CUSTOM_EDITIONS,
+  instances: {
+    'custom-catalog': [
+      {
+        zoneId: 9001,
+        slug: 'custom-raid',
+        name: 'Custom Raid',
+        edition: 'custom-catalog',
+        phase: 1,
+        isAvailable: true,
+        bosses: [{ id: 9101, name: 'Custom Boss', slug: 'custom-boss', mapped: false }]
+      }
+    ],
+    'later-catalog': [
+      {
+        zoneId: 9002,
+        slug: 'later-raid',
+        name: 'Later Raid',
+        edition: 'later-catalog',
+        phase: 1,
+        isAvailable: true,
+        bosses: []
+      }
+    ]
+  }
+};
+
+function emptyRankings() {
+  vi.mocked(getSpecRankings).mockResolvedValue({
+    specSlug: 'retribution-paladin',
+    bossSlug: 'custom-boss',
+    difficulty: 'ascended',
+    metric: 'dps',
+    updated: '',
+    isDirty: false,
+    percentile: null,
+    reports: []
+  });
+}
+
+it('selects the first catalog edition that has raids when no edition is given', () => {
+  const { container } = render(HomePage, {
+    worldData: customWorldData,
+    raidCatalog: customRaidCatalog
+  });
+
+  // "Empty Edition" sorts first but has no raids.
+  expectEditionSelector(container, CUSTOM_EDITIONS, CUSTOM_EDITION_ORDER, 'Custom Edition');
+  expect(screen.getByRole('option', { name: 'Custom Raid' })).toBeInTheDocument();
+});
+
+it('takes difficulties, the default difficulty, classes and the API slug from the catalog edition', async () => {
+  window.history.replaceState(
+    {},
+    '',
+    '/?page=spec&edition=Custom%20Edition&raid=custom-raid&boss=custom-boss&spec=retribution-paladin'
+  );
+  emptyRankings();
+  const { container } = render(HomePage, {
+    worldData: customWorldData,
+    raidCatalog: customRaidCatalog,
+    selectedVersion: 'Custom Edition'
+  });
+
+  expectEditionSelector(container, CUSTOM_EDITIONS, CUSTOM_EDITION_ORDER, 'Custom Edition');
+  const difficulty = await screen.findByRole('combobox', { name: 'Difficulty' });
+  expect(
+    Array.from((difficulty as HTMLSelectElement).options).map((option) => option.text)
+  ).toEqual(['Story', 'Ascended']);
+  expect(difficulty).toHaveValue('9');
+  expect(screen.getByRole('button', { name: 'Retribution Paladin' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Beast Mastery Hunter' })).not.toBeInTheDocument();
+  await waitFor(() =>
+    expect(getSpecRankings).toHaveBeenCalledWith(
+      'retribution-paladin',
+      'custom-boss',
+      'Ascended',
+      'dps',
+      'custom-api',
+      expect.objectContaining({ zoneId: 9001, encounterId: 9101, difficultyId: 9 })
+    )
+  );
+});
+
+it('switches classes and the default difficulty when the edition changes', async () => {
+  emptyRankings();
+  render(HomePage, {
+    worldData: customWorldData,
+    raidCatalog: customRaidCatalog,
+    selectedVersion: 'Custom Edition'
+  });
+  expect(screen.getByRole('button', { name: 'Retribution Paladin' })).toBeInTheDocument();
+
+  await fireEvent.click(screen.getByRole('button', { name: 'Later Edition' }));
+
+  expect(await screen.findByRole('button', { name: 'Beast Mastery Hunter' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Retribution Paladin' })).not.toBeInTheDocument();
+  expect(screen.getByRole('option', { name: 'Later Raid' })).toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: 'Custom Raid' })).not.toBeInTheDocument();
+});
+
+it('loads spec rankings 10 at a time and appends the next window on Load more', async () => {
+  window.history.replaceState(
+    {},
+    '',
+    '/?edition=Anniversary&raid=blacktemple&boss=illidan-stormrage&spec=retribution-paladin'
+  );
+  const page = (reports: typeof rows, nextOffset: number | null) => ({
+    specSlug: 'retribution-paladin',
+    bossSlug: 'illidan-stormrage',
+    difficulty: 'normal',
+    metric: 'dps',
+    updated: '2026-10-26T12:00:00Z',
+    isDirty: false,
+    percentile: null,
+    reports: reports.map((row) => row.report),
+    nextOffset
+  });
+  vi.mocked(getSpecRankings)
+    .mockResolvedValueOnce(page(rows.slice(0, 3), 10))
+    .mockResolvedValueOnce(page(rows.slice(3), null));
+  vi.mocked(getBossTimeline).mockImplementation(async (report) => bossResponse(report));
+  vi.mocked(getReportTimeline).mockImplementation(async (report) => response(report));
+  renderPage();
+
+  const loadMore = await screen.findByRole('button', { name: 'Load more' });
+  expect(vi.mocked(getSpecRankings).mock.calls[0][5]).toMatchObject({ offset: 0, limit: 10 });
+  expect(screen.queryAllByText('Player4')).toHaveLength(0);
+
+  await fireEvent.click(loadMore);
+
+  await waitFor(() => expect(screen.queryAllByText('Player4').length).toBeGreaterThan(0));
+  expect(getSpecRankings).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(getSpecRankings).mock.calls[1][5]).toMatchObject({ offset: 10, limit: 10 });
+  expect(screen.getAllByText('Player0').length).toBeGreaterThan(0);
+  expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+});
+
+it('keeps the loaded rankings and offers a retry when Load more fails', async () => {
+  window.history.replaceState(
+    {},
+    '',
+    '/?edition=Anniversary&raid=blacktemple&boss=illidan-stormrage&spec=retribution-paladin'
+  );
+  vi.mocked(getSpecRankings)
+    .mockResolvedValueOnce({
+      specSlug: 'retribution-paladin',
+      bossSlug: 'illidan-stormrage',
+      difficulty: 'normal',
+      metric: 'dps',
+      updated: '',
+      isDirty: false,
+      percentile: null,
+      reports: rows.slice(0, 2).map((row) => row.report),
+      nextOffset: 10
+    })
+    .mockRejectedValueOnce(new Error('Warcraft Logs rate limit reached. Please retry shortly.'));
+  vi.mocked(getBossTimeline).mockImplementation(async (report) => bossResponse(report));
+  vi.mocked(getReportTimeline).mockImplementation(async (report) => response(report));
+  renderPage();
+
+  await fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+
+  await screen.findByText('Warcraft Logs rate limit reached. Please retry shortly.');
+  expect(screen.getAllByText('Player0').length).toBeGreaterThan(0);
+  expect(screen.getByRole('button', { name: 'Load more' })).toBeEnabled();
 });

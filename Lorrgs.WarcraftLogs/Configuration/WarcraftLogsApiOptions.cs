@@ -14,6 +14,12 @@ public sealed class WarcraftLogsApiOptions
 
     public TimeSpan GraphQlCacheTtl { get; set; } = TimeSpan.FromDays(10);
 
+    /// <summary>
+    /// Lifetime of cached rankings that came back empty or with an error, so a boss that has no logs yet
+    /// shows new rankings soon instead of after <see cref="GraphQlCacheTtl"/>. Capped at that value.
+    /// </summary>
+    public TimeSpan EmptyRankingsCacheTtl { get; set; } = TimeSpan.FromHours(1);
+
     public Dictionary<string, WarcraftLogsEndpointOptions> EditionEndpoints { get; set; } =
         new(StringComparer.OrdinalIgnoreCase);
 
@@ -59,6 +65,7 @@ public sealed class WarcraftLogsApiOptions
             "mistsofpandaria" => "mistsofpandaria",
             "era" => "era",
             "retail" => "retail",
+            "forever" => "forever",
             _ => key
         };
     }

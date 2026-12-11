@@ -5,6 +5,11 @@ import type { RankingReport } from '../models/RankingReport';
 import { getCompRankingDetails, getReportTimeline } from '../api';
 import CompRankingsResults from './CompRankingsResults.svelte';
 
+/** Matches a player row's whole performance label, which spans the output and the coloured parse. */
+const performanceLabel = (text: string) => (_: string, element: Element | null) =>
+  !!element?.classList.contains('player-performance') &&
+  element.textContent?.replace(/\s+/g, ' ').trim() === text;
+
 vi.mock('../api', () => ({
   getCompRankingDetails: vi.fn(),
   getReportTimeline: vi.fn(),
@@ -98,15 +103,30 @@ it('renders archived report errors with the shared alert icon and allows retryin
 it('preserves approximate speed and execution rank indicators', async () => {
   vi.mocked(getCompRankingDetails).mockImplementation(async (summary) => {
     const report = detail(summary);
-    report.fights![0].speed = { rank: 3246, best: 1175, totalParses: 4572, rankPercent: 29, isApproximate: true };
-    report.fights![0].execution = { rank: 3520, best: 591, totalParses: 4572, rankPercent: 23, isApproximate: true };
+    report.fights![0].speed = {
+      rank: 3246,
+      best: 1175,
+      totalParses: 4572,
+      rankPercent: 29,
+      isApproximate: true
+    };
+    report.fights![0].execution = {
+      rank: 3520,
+      best: 591,
+      totalParses: 4572,
+      rankPercent: 23,
+      isApproximate: true
+    };
     return report;
   });
   const { container } = render(CompRankingsResults, {
     rankings: { ...rankings, reports: summaries.slice(0, 1) },
-    worldData: {}, edition: 'anniversary'
+    worldData: {},
+    edition: 'anniversary'
   });
-  await waitFor(() => expect(container.querySelector('.speed-summary')).toHaveTextContent('#~3246'));
+  await waitFor(() =>
+    expect(container.querySelector('.speed-summary')).toHaveTextContent('#~3246')
+  );
   expect(container.querySelector('.efficiency-summary')).toHaveTextContent('#~3520');
 });
 
@@ -179,7 +199,9 @@ it('preserves detail totals when manual summaries have none and labels unavailab
     return result;
   });
   const { container } = render(CompRankingsResults, {
-    rankings: { ...rankings, reports }, worldData: {}, edition: 'anniversary'
+    rankings: { ...rankings, reports },
+    worldData: {},
+    edition: 'anniversary'
   });
   await waitFor(() => expect(container.querySelectorAll('article')).toHaveLength(2));
   const stats = container.querySelectorAll('.stats');
@@ -292,12 +314,7 @@ it('retains upstream rank positions instead of reordering by loaded report ranks
     const headings = [...container.querySelectorAll('article > .heading h3')];
     expect(
       headings.slice(0, 4).map((heading) => heading.textContent?.replace(/\s+/g, ' ').trim())
-    ).toEqual([
-      'Raid Guild Kill 1',
-      'Raid Guild Kill 2',
-      'Raid Guild Kill 3',
-      'Unknown guild'
-    ]);
+    ).toEqual(['Raid Guild Kill 1', 'Raid Guild Kill 2', 'Raid Guild Kill 3', 'Unknown guild']);
   });
   const first = container.querySelector('article')!;
   expect(first.querySelector('.efficiency-summary')).toHaveTextContent('Efficiency #8 (Top 1%)');
@@ -376,7 +393,8 @@ it('renders every loaded roster timeline without fetching players separately', a
     expect(group.querySelector('.role-group')?.nextElementSibling).toHaveClass('role-timelines');
     expect(group.querySelectorAll('.player-row')).toHaveLength(name === 'DPS' ? 3 : 1);
   }
-  expect(within(row).getByText('0 (Top 7%)')).toBeInTheDocument();
+  expect(within(row).getByText(performanceLabel('0 DPS (93)'))).toBeInTheDocument();
+  expect(within(row).getByText(performanceLabel('0 HPS (88)'))).toBeInTheDocument();
   expect(within(row).queryAllByRole('button', { name: 'Use as boss reference' })).toHaveLength(0);
 });
 
@@ -684,7 +702,10 @@ it('derives roster roles from world data and filters the expanded roster', async
   const unknown = within(row).getByRole('button', { name: 'unknown-spec ×2' });
   await fireEvent.click(holy);
   expect(holy).toHaveAttribute('aria-pressed', 'true');
-  expect(within(row).getByRole('button', { name: 'All: 4' })).toHaveAttribute('aria-pressed', 'false');
+  expect(within(row).getByRole('button', { name: 'All: 4' })).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  );
   expect(within(row).queryByRole('region', { name: 'Tanks' })).not.toBeInTheDocument();
   expect(within(row).getByRole('region', { name: 'Healers' })).toHaveTextContent('Ada');
   expect(unknown).toHaveClass('dimmed');
@@ -700,7 +721,10 @@ it('derives roster roles from world data and filters the expanded roster', async
   expect(holy).toHaveAttribute('aria-pressed', 'false');
   expect(within(row).getByRole('region', { name: 'Tanks' })).toBeInTheDocument();
   await fireEvent.click(holy);
-  expect(within(row).getByRole('button', { name: /^Tanks:/ })).toHaveAttribute('aria-pressed', 'false');
+  expect(within(row).getByRole('button', { name: /^Tanks:/ })).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  );
   expect(within(row).getByRole('region', { name: 'Healers' })).toBeInTheDocument();
   await fireEvent.click(within(row).getByRole('button', { name: 'All: 4' }));
   expect(holy).toHaveAttribute('aria-pressed', 'false');

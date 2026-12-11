@@ -105,6 +105,14 @@ function appendSpecRankingQueryOptions(
   if (typeof options.includeOtherPlayers === 'boolean') {
     params.set('includeOtherPlayers', String(options.includeOtherPlayers));
   }
+
+  if (typeof options.offset === 'number' && options.offset > 0) {
+    params.set('offset', String(options.offset));
+  }
+
+  if (typeof options.limit === 'number') {
+    params.set('limit', String(options.limit));
+  }
 }
 
 export async function getRaidCatalog(): Promise<RaidCatalog> {

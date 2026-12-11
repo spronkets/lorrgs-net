@@ -13,14 +13,17 @@ describe('SpellSelection', () => {
     });
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Everything' })).toHaveAttribute(
-        'aria-pressed', 'true'
+        'aria-pressed',
+        'true'
       );
       expect(screen.getByRole('button', { name: 'Avenging Wrath' })).toHaveAttribute(
-        'aria-pressed', 'true'
+        'aria-pressed',
+        'true'
       );
     });
     expect(screen.getByRole('button', { name: 'Raid cooldowns' })).toHaveAttribute(
-      'aria-pressed', 'false'
+      'aria-pressed',
+      'false'
     );
   });
 

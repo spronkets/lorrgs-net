@@ -17,8 +17,9 @@ export default defineConfig({
       include: ['src/**/*.{ts,svelte}'],
       exclude: ['src/**/*.test.ts', 'src/setupTests.ts'],
       thresholds: {
-        perFile: true,
+        // Vitest 5: perFile must be set on each glob threshold set; the top-level flag no longer applies to them.
         'src/**/*.svelte': {
+          perFile: true,
           lines: 80,
           statements: 80,
           branches: 80

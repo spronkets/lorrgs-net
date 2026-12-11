@@ -151,6 +151,50 @@ public sealed class ApiEndpointTests(ApiEndpointFixture fixture) : IClassFixture
     }
 
     [Theory]
+    [InlineData("br")]
+    [InlineData("gzip")]
+    public async Task JsonResponsesAreCompressedWhenTheClientAcceptsIt(string encoding)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/raid-catalog");
+        request.Headers.AcceptEncoding.ParseAdd(encoding);
+
+        using var response = await fixture.Client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        Assert.Equal([encoding], response.Content.Headers.ContentEncoding);
+    }
+
+    [Fact]
+    public async Task JsonResponsesAreUncompressedWithoutAcceptEncoding()
+    {
+        using var response = await fixture.Client.GetAsync("/api/raid-catalog");
+
+        response.EnsureSuccessStatusCode();
+        Assert.Empty(response.Content.Headers.ContentEncoding);
+    }
+
+    [Fact]
+    public async Task RankingRouteRequestsCombatantInfoOnlyWhenAsked()
+    {
+        const string rankings = """
+            {"data":{"worldData":{"encounter":{"id":2898,"name":"Eranog",
+            "characterRankings":{"page":1,"count":0,"hasMorePages":false,"rankings":[]}}}}}
+            """;
+        await using var host = new ApiEndpointFixture
+        {
+            Upstream = new QueueHandler(rankings)
+        };
+        await host.InitializeAsync();
+
+        await host.Client.GetFromJsonAsync<JsonElement>(
+            "/api/Rankings/spec/fire-mage/eranog?edition=retail&zoneId=38&encounterId=2898" +
+            "&className=Mage&specName=Fire&metric=dps&includeCombatantInfo=true");
+
+        var variables = host.Upstream.Requests[0].GetProperty("variables");
+        Assert.True(variables.GetProperty("includeCombatantInfo").GetBoolean());
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("/info")]
     public async Task RankingRoutesBindDefaultsAndForwardAllQueryOptions(string suffix)
@@ -182,7 +226,7 @@ public sealed class ApiEndpointTests(ApiEndpointFixture fixture) : IClassFixture
         Assert.Equal("test", variables.GetProperty("filter").GetString());
         Assert.Equal("Any", variables.GetProperty("hardModeLevel").GetString());
         Assert.Equal("Exclude", variables.GetProperty("externalBuffs").GetString());
-        Assert.True(variables.GetProperty("includeCombatantInfo").GetBoolean());
+        Assert.False(variables.GetProperty("includeCombatantInfo").GetBoolean());
         Assert.True(variables.GetProperty("includeOtherPlayers").GetBoolean());
     }
 

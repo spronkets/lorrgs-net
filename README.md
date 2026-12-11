@@ -150,6 +150,24 @@ Override the cache duration with `WarcraftLogs:GraphQlCacheTtl` (environment:
 `WarcraftLogs__GraphQlCacheTtl`) in .NET `TimeSpan` format, such as
 `"10.00:00:00"`. The minimum is one minute.
 
+Rankings that come back empty or with an error (for example a boss nobody has
+logged yet) are re-checked sooner: after `WarcraftLogs:EmptyRankingsCacheTtl`
+(environment: `WarcraftLogs__EmptyRankingsCacheTtl`), **1 hour** by default and
+never longer than `GraphQlCacheTtl`.
+
+API responses are Brotli/gzip compressed when the client accepts it; ranking
+responses bundle cached timelines and shrink roughly 11–14x.
+
+Warcraft Logs rations rankings lookups (spec and composition rankings, and the
+per-report percentile lookups) with a separate "database points" budget that can
+run out while report and timeline queries still work. When Warcraft Logs reports
+exhausted points, the API pauses only the affected queries until the reset time
+it reports (5 minutes if unknown), keeps serving cached data, and answers
+uncached requests with `429`. The spec rankings page shows 10 rankings at a
+time ("Load more" fetches the next 10) because each shown ranking needs a
+percentile lookup from that budget; `offset` and `limit` on
+`/api/rankings/spec/{spec}/{boss}` select the window. Cached windows cost nothing.
+
 ## Development
 
 Run from the repository root:

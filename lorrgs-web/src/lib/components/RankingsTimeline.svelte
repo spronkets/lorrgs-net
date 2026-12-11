@@ -1,5 +1,14 @@
 <script lang="ts">
-  import { Clock, Cross, Droplet, FlaskConical, HeartPlus, Image, RectangleEllipsis, Sparkles } from '@lucide/svelte';
+  import {
+    Clock,
+    Cross,
+    Droplet,
+    FlaskConical,
+    HeartPlus,
+    Image,
+    RectangleEllipsis,
+    Sparkles
+  } from '@lucide/svelte';
   import Alert from './Alert.svelte';
 
   import Spinner from './Spinner.svelte';
@@ -31,6 +40,7 @@
     bossIconName?: string;
     difficulty?: string;
     specSlug?: string;
+    metric?: string;
     compositionMode?: boolean;
     linkedReport?: RankingReport | null;
   };
@@ -42,6 +52,7 @@
     bossIconName,
     difficulty = 'mythic',
     specSlug = '',
+    metric = '',
     compositionMode = false,
     linkedReport = null
   }: Props = $props();
@@ -58,7 +69,8 @@
     if (!(source instanceof HTMLElement) || event.target !== source) return;
     const synchronizedOffset = synchronizedOffsets.get(source);
     synchronizedOffsets.delete(source);
-    if (synchronizedOffset !== undefined && Math.abs(source.scrollLeft - synchronizedOffset) <= 1) return;
+    if (synchronizedOffset !== undefined && Math.abs(source.scrollLeft - synchronizedOffset) <= 1)
+      return;
     for (const target of [scrollContainer, headerScrollbar]) {
       if (target && target !== source && Math.abs(target.scrollLeft - source.scrollLeft) > 1) {
         target.scrollLeft = source.scrollLeft;
@@ -118,7 +130,8 @@
   }
   const referenceReport = $derived(
     reports.find(({ report }) => timelineKey(report) === referenceKey)?.report ??
-      linkedReport ?? reports[0]?.report
+      linkedReport ??
+      reports[0]?.report
   );
   const referenceTimeline = $derived(
     referenceReport ? bossReferences[timelineKey(referenceReport)] : undefined
@@ -249,7 +262,7 @@
       ...reports.map(({ report }) => fightDuration(report, loader.loaded.get(timelineKey(report))))
     )
   );
-  const timelineScale = $derived(zoom * axisDuration / viewportDuration);
+  const timelineScale = $derived((zoom * axisDuration) / viewportDuration);
   const ticks = $derived(
     Array.from({ length: Math.floor(axisDuration / 30000) + 1 }, (_, i) => i * 30000)
   );
@@ -258,7 +271,9 @@
       ? Math.max(
           30000,
           Math.ceil(
-            viewportDuration / Math.max(1, Math.floor(((viewportWidth - 34) * zoom) / 100 / 60)) / 30000
+            viewportDuration /
+              Math.max(1, Math.floor(((viewportWidth - 34) * zoom) / 100 / 60)) /
+              30000
           ) * 30000
         )
       : 30000
@@ -359,29 +374,29 @@
           }}
         >
           <span aria-hidden="true">
-              {#if option.key === 'icons'}
-                <Image size={18} />
-              {:else if option.key === 'casts'}
-                <Clock size={18} />
-              {:else if option.key === 'buffs'}
-                <RectangleEllipsis size={18} />
-              {:else if option.key === 'deaths'}
-                <Cross size={18} />
-              {:else if option.key === 'health'}
-                <HeartPlus size={18} />
-              {:else if option.key === 'received-buffs'}
-                <Sparkles size={18} />
-              {:else if option.key === 'damage'}
-                <Droplet size={18} />
-              {:else if option.key === 'mana-received'}
-                <FlaskConical size={18} />
-              {/if}
+            {#if option.key === 'icons'}
+              <Image size={18} />
+            {:else if option.key === 'casts'}
+              <Clock size={18} />
+            {:else if option.key === 'buffs'}
+              <RectangleEllipsis size={18} />
+            {:else if option.key === 'deaths'}
+              <Cross size={18} />
+            {:else if option.key === 'health'}
+              <HeartPlus size={18} />
+            {:else if option.key === 'received-buffs'}
+              <Sparkles size={18} />
+            {:else if option.key === 'damage'}
+              <Droplet size={18} />
+            {:else if option.key === 'mana-received'}
+              <FlaskConical size={18} />
+            {/if}
           </span>
         </button>
       {/each}
     </fieldset>
-    <label class="zoom"
-      >Zoom
+    <label class="zoom">
+      Zoom
       <select bind:value={zoom}>
         {#each TIMELINE_ZOOM_LEVELS as level (level)}
           <option value={level}>{level}%</option>
@@ -433,11 +448,19 @@
   </p>
   {#if linkedReport}
     <p>
-      Boss reference: {referenceReport?.title}, fight {referenceReport?.fights?.[0]?.fightId}.
-      Phase markers use each fight's own timings.
+      Boss reference: {referenceReport?.title}, fight {referenceReport?.fights?.[0]?.fightId}. Phase
+      markers use each fight's own timings.
       {#if referenceReport !== linkedReport}
-        <button class="button" data-tone="secondary" data-outline="true" data-size="small"
-          type="button" onclick={() => (referenceKey = '')}>Use linked fight as reference</button>
+        <button
+          class="button"
+          data-tone="secondary"
+          data-outline="true"
+          data-size="small"
+          type="button"
+          onclick={() => (referenceKey = '')}
+        >
+          Use linked fight as reference
+        </button>
       {/if}
     </p>
   {/if}
@@ -451,34 +474,44 @@
         <span class="legend-item"><i class="color-key power-key"></i>Power windows</span>
         <span class="legend-item"><i class="color-key ability-key"></i>Player abilities</span>
         <span class="legend-item"><i class="color-key received-key"></i>Received effects</span>
-        <span
-          >Hover or focus a spell to highlight it across players. Tab to inspect individual events.</span
-        >
+        <span>
+          Hover or focus a spell to highlight it across players. Tab to inspect individual events.
+        </span>
       {/if}
     </div>
-    <div class="sticky-timeline-header" style={`top: ${navigationHeight}px; --scrollbar-inset: ${viewportWidth <= 600 ? 0 : identityWidth + (compositionMode ? 0 : 32)}px`}>
+    <div
+      class="sticky-timeline-header"
+      style={`top: ${navigationHeight}px; --scrollbar-inset: ${viewportWidth <= 600 ? 0 : identityWidth + (compositionMode ? 0 : 32)}px`}
+    >
       <div class="sticky-identity-headings">
         {#if !compositionMode}<div class="position-label">#</div>{/if}
         <div class="player-label">Player</div>
       </div>
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div
-      class="sticky-header-scrollbar"
-      bind:this={headerScrollbar}
-      onscroll={syncTimelineScroll}
-      role="region"
-      aria-label="Timeline horizontal scroll"
-      tabindex="0"
-    >
-      <div class="time-axis-content" style={`width: ${Math.max(0, timelineWidth - (viewportWidth <= 600 ? 0 : identityWidth + (compositionMode ? 0 : 32)))}px`}>
-        <div class="axis">
-          {#each labelTicks as tick (tick)}
-            <span class:end-label={tick === axisDuration}
-              style={`left: ${(tick / axisDuration) * 100}%`}>{timelineTime(tick)}</span>
-          {/each}
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <div
+        class="sticky-header-scrollbar"
+        bind:this={headerScrollbar}
+        onscroll={syncTimelineScroll}
+        role="region"
+        aria-label="Timeline horizontal scroll"
+        tabindex="0"
+      >
+        <div
+          class="time-axis-content"
+          style={`width: ${Math.max(0, timelineWidth - (viewportWidth <= 600 ? 0 : identityWidth + (compositionMode ? 0 : 32)))}px`}
+        >
+          <div class="axis">
+            {#each labelTicks as tick (tick)}
+              <span
+                class:end-label={tick === axisDuration}
+                style={`left: ${(tick / axisDuration) * 100}%`}
+              >
+                {timelineTime(tick)}
+              </span>
+            {/each}
+          </div>
         </div>
       </div>
-    </div>
     </div>
     <div
       class="timeline-scroll"
@@ -541,6 +574,7 @@
               <TimelineRow
                 mergedResources
                 {compositionMode}
+                {metric}
                 report={reportWithReference(report)}
                 isReference={referenceReport !== undefined &&
                   timelineKey(report) === timelineKey(referenceReport)}

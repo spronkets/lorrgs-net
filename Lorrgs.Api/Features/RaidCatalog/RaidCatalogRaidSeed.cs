@@ -12,4 +12,11 @@ public sealed class RaidCatalogRaidSeed
     public int Phase { get; set; }
 
     public string[] Bosses { get; set; } = [];
+
+    /// <summary>
+    /// Optional Warcraft Logs encounter IDs, index-aligned with <see cref="Bosses"/>. When set, they take
+    /// precedence over IDs looked up from local world data (which can belong to another edition's boss of the
+    /// same name, e.g. Classic Onyxia vs. Forever Onyxia).
+    /// </summary>
+    public int[] EncounterIds { get; set; } = [];
 }

@@ -209,12 +209,27 @@ public sealed class CompRankingService(WarcraftLogsClient client, IReportTimelin
         { IsApproximate = approximate, IsBestApproximate = bestApproximate };
     }
 
+    /// <summary>
+    /// Copies a Warcraft Logs character ranking's rank ("151", "~515") and total parse count onto the player.
+    /// The rank is extra detail, so an unreadable one is left out rather than failing the kill.
+    /// </summary>
+    internal static void ApplyParseRank(RankingPlayer player, JsonElement character)
+    {
+        try { (player.ParseRank, player.ParseRankApproximate) = ParseRankPosition(character, "rank"); }
+        catch (InvalidDataException) { (player.ParseRank, player.ParseRankApproximate) = (null, false); }
+        player.ParseTotal = character.TryGetProperty("totalParses", out var total) &&
+            total.ValueKind == JsonValueKind.Number && total.TryGetInt32(out var count) && count > 0 ? count : null;
+    }
+
     private static (int? Rank, bool Approximate) ParseRankPosition(JsonElement ranking, string field)
     {
         if (!ranking.TryGetProperty(field, out var value) || value.ValueKind == JsonValueKind.Null)
             return (null, false);
         if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) && number >= 0)
             return (number, false);
+        // Warcraft Logs sends "-" when there is no position yet (e.g. a guild with no best rank).
+        if (value.ValueKind == JsonValueKind.String && value.GetString() == "-")
+            return (null, false);
         if (value.ValueKind == JsonValueKind.String && value.GetString() is { } text)
         {
             var approximate = text.StartsWith('~');
@@ -299,6 +314,7 @@ public sealed class CompRankingService(WarcraftLogsClient client, IReportTimelin
                     percent.ValueKind == JsonValueKind.Number &&
                     percent.TryGetDouble(out var value) && double.IsFinite(value) && value is >= 0 and <= 100)
                     player.ParsePercentile = value;
+                ApplyParseRank(player, matches[0]);
             }
         }
         return characterIds;

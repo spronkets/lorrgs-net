@@ -3,12 +3,13 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { WorldDataSnapshot } from '../lib/models/WorldDataSnapshot';
 import type { RaidCatalog } from '../lib/models/RaidCatalog';
 import LandingPage from './LandingPage.svelte';
+import { TEST_EDITIONS } from '../lib/testing/editionFixtures';
 
 const worldData: WorldDataSnapshot = {
   bosses: [{ id: 50609, nameSlug: 'illidan', icon: 'illidan.jpg', raidId: 1060 }]
 };
 const raidCatalog: RaidCatalog = {
-  editions: [],
+  editions: TEST_EDITIONS,
   instances: {
     anniversary: [
       {

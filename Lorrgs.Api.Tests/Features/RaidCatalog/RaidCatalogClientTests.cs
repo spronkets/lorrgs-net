@@ -60,6 +60,128 @@ public sealed class RaidCatalogClientTests
     }
 
     [Fact]
+    public async Task ForeverRaidsUseWarcraftLogsZonesAndEncounterIds()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"))
+            .Build();
+        var options = new RaidCatalogOptions();
+        configuration.Bind(options);
+        var client = new RaidCatalogClient(NullLogger<RaidCatalogClient>.Instance, Options.Create(options));
+
+        var catalog = await client.GetCatalogAsync();
+
+        Assert.Equal("Forever", Assert.Single(catalog.Editions, edition => edition.Slug == "forever").Name);
+        var raids = catalog.Instances["forever"];
+        Assert.Equal([(3001, "onyxia", "Onyxia"), (3002, "hyjalsummit", "Hyjal Summit"), (3003, "barrowdeeps", "Barrow Deeps")],
+            raids.Select(raid => (raid.ZoneId, raid.Slug, raid.Name)));
+        Assert.All(raids, raid => Assert.True(raid.IsAvailable));
+        var onyxia = Assert.Single(raids[0].Bosses);
+        Assert.Equal(251084, onyxia.Id);
+        Assert.Equal("Onyxia", onyxia.Name);
+        Assert.Equal(13, raids[1].Bosses.Count);
+        Assert.Equal(3349, Assert.Single(raids[1].Bosses, boss => boss.Name == "The Wild King").Id);
+        Assert.Equal([3489, 3486, 3491, 3483, 3485, 3487, 3484, 3490], raids[2].Bosses.Select(boss => boss.Id));
+        Assert.Equal("onyxia", onyxia.Slug);
+        Assert.Equal("the-wild-king", Assert.Single(raids[1].Bosses, boss => boss.Name == "The Wild King").Slug);
+        Assert.Equal("dellynar-songwood", Assert.Single(raids[2].Bosses, boss => boss.Name == "Del'lynar Songwood").Slug);
+        Assert.All(raids.SelectMany(raid => raid.Bosses), boss => Assert.False(string.IsNullOrWhiteSpace(boss.Slug)));
+    }
+
+    [Fact]
+    public async Task ConfiguredEditionsProvideFrontendMetadataInDisplayOrder()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"))
+            .Build();
+        var options = new RaidCatalogOptions();
+        configuration.Bind(options);
+        var client = new RaidCatalogClient(NullLogger<RaidCatalogClient>.Instance, Options.Create(options));
+
+        var catalog = await client.GetCatalogAsync();
+
+        Assert.Equal(
+            [("forever", "Forever", "forever"), ("anniversary", "Anniversary", "anniversary"),
+             ("mop", "Mists of Pandaria", "mop"), ("classic", "Era", "era"),
+             ("classic_sod", "Season of Discovery", "classic_sod"), ("retail", "Retail", "retail")],
+            catalog.Editions.Select(edition => (edition.Slug, edition.Name, edition.ApiSlug)));
+        Assert.DoesNotContain("cata", catalog.Instances.Keys);
+        Assert.All(catalog.Editions, edition =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(edition.Icon));
+            Assert.NotEmpty(edition.ClassIds);
+            Assert.Contains(edition.Difficulties, difficulty => difficulty.Id == edition.DefaultDifficultyId);
+        });
+        var retail = Assert.Single(catalog.Editions, edition => edition.Slug == "retail");
+        Assert.Equal(["LFR", "Normal", "Heroic", "Mythic"], retail.Difficulties.Select(difficulty => difficulty.Name));
+        Assert.Equal(5, retail.DefaultDifficultyId);
+        Assert.Equal(13, retail.ClassIds.Length);
+    }
+
+    [Fact]
+    public async Task EveryCatalogEditionApiSlugIsAcceptedByTheApi()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"))
+            .Build();
+        var options = new RaidCatalogOptions();
+        configuration.Bind(options);
+        var client = new RaidCatalogClient(NullLogger<RaidCatalogClient>.Instance, Options.Create(options));
+
+        var catalog = await client.GetCatalogAsync();
+
+        Assert.All(catalog.Editions, edition =>
+            Assert.True(Lorrgs.Api.Shared.WorldDataEditions.NormalizeEdition(edition.ApiSlug) is not null,
+                $"{edition.Name} ApiSlug '{edition.ApiSlug}' is not a supported API edition"));
+    }
+
+    [Fact]
+    public async Task HiddenEditionsAreLeftOutOfTheCatalog()
+    {
+        var options = new RaidCatalogOptions
+        {
+            Editions =
+            [
+                new() { Slug = "shown", Name = "Shown", Order = 1 },
+                new() { Slug = "hidden", Name = "Hidden", Order = 2, Hidden = true, Raids = [new() { Slug = "raid", Name = "Raid" }] }
+            ]
+        };
+        var client = new RaidCatalogClient(NullLogger<RaidCatalogClient>.Instance, Options.Create(options));
+
+        var catalog = await client.GetCatalogAsync();
+
+        Assert.Equal(["shown"], catalog.Editions.Select(edition => edition.Slug));
+        Assert.Equal(["shown"], catalog.Instances.Keys);
+    }
+
+    [Fact]
+    public async Task ConfiguredEncounterIdsOverrideWorldDataIdsAndSkipBlankBosses()
+    {
+        var options = new RaidCatalogOptions
+        {
+            Editions =
+            [
+                new()
+                {
+                    Slug = "forever", Name = "Forever", ActivePhase = 1,
+                    Raids = [new()
+                    {
+                        Slug = "onyxia", Name = "Onyxia", ZoneId = 3001, Phase = 1,
+                        Bosses = [" ", "ZULPHIX", "Unknown Boss"], EncounterIds = [1, 251084]
+                    }]
+                }
+            ]
+        };
+        var client = new RaidCatalogClient(NullLogger<RaidCatalogClient>.Instance, Options.Create(options));
+
+        var bosses = Assert.Single((await client.GetCatalogAsync()).Instances["forever"]).Bosses;
+
+        Assert.Equal([("ZULPHIX", 251084, true), ("Unknown Boss", 0, false)],
+            bosses.Select(boss => (boss.Name, boss.Id, boss.Mapped)));
+        Assert.Equal("unknown-boss", bosses[1].Slug);
+    }
+
+    [Fact]
     public async Task GetCatalogOrdersEditionsMapsNormalizedBossNamesAndPreservesConfiguration()
     {
         var options = new RaidCatalogOptions
@@ -98,7 +220,7 @@ public sealed class RaidCatalogClientTests
         Assert.Equal("ZULPHIX", raid.Bosses[0].Name);
         Assert.False(raid.Bosses[1].Mapped);
         Assert.Equal(0, raid.Bosses[1].Id);
-        Assert.Equal("", raid.Bosses[1].Slug);
+        Assert.Equal("unknown-boss", raid.Bosses[1].Slug);
         var nextCatalog = await client.GetCatalogAsync();
         Assert.NotSame(catalog, nextCatalog);
         Assert.Equal(catalog.Editions.Select(edition => edition.Slug),

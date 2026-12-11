@@ -19,6 +19,7 @@ builder.Services.AddOptions<RaidCatalogOptions>()
     .ValidateOnStart();
 
 builder.Services.AddMemoryCache();
+builder.Services.AddApiResponseCompression();
 builder.Services.AddApiFeatures();
 builder.Services.AddHealthChecks();
 
@@ -43,6 +44,7 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+app.UseResponseCompression();
 app.UseMiddleware<RequestLoggingMiddleware>();
 
 app.Use(async (context, next) =>
