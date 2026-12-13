@@ -142,9 +142,8 @@ and the frontend rebuilt in Svelte.
 
 - Combat data: [Warcraft Logs](https://www.warcraftlogs.com/).
 - Item and ability tooltips: [Wowhead](https://www.wowhead.com/).
-- The Rotation Analyzer's measures were informed by
-  [WoWAnalyzer](https://wowanalyzer.com/), [Wipefest](https://www.wipefest.gg/) and
-  [ParseForge](https://parseforge.gg/). No code was copied from them.
+- Other log analysis tools: [WoWAnalyzer](https://wowanalyzer.com/),
+  [Wipefest](https://www.wipefest.gg/) and [ParseForge](https://parseforge.gg/).
 
 World of Warcraft images and game artwork are copyright Blizzard Entertainment, Inc.
 World of Warcraft, Warcraft, and Blizzard Entertainment are trademarks or registered
