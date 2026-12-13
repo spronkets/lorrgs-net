@@ -12,6 +12,8 @@
   import type { WowSpec } from '../lib/models/WowSpec';
   import type { RankingFilters } from '../lib/models/rankings/RankingFilters';
   import type { RankingSort } from '../lib/models/rankings/RankingSort';
+  import MetricSelect from '../lib/components/MetricSelect.svelte';
+  import { metricsForRole, resolveMetric, type RankingMetric } from '../lib/rankingMetrics';
   import EditionSelector from '../lib/components/EditionSelector.svelte';
   import PageHeader from '../lib/components/PageHeader.svelte';
   import RaidBossSelectors from '../lib/components/RaidBossSelectors.svelte';
@@ -113,6 +115,7 @@
     toDate: ''
   };
   let rankingSort: RankingSort = 'rank';
+  let metricChoice = '';
   let selectedDifficultyId = 3;
   const linkedController = new AbortController();
   onDestroy(() => linkedController.abort());
@@ -178,9 +181,10 @@
     };
   });
   $: selectedBossIconName = bossOptions.find((boss) => boss.slug === selectedBoss)?.iconName;
-  $: difficultyOptions = getDifficultyOptions(raidCatalog, selectedVersion);
+  $: selectedBossName = bossOptions.find((boss) => boss.slug === selectedBoss)?.name;
+  $: difficultyOptions = getDifficultyOptions(raidCatalog, selectedVersion, selectedRaidOption);
   $: if (!difficultyOptions.some((option) => option.value === selectedDifficultyId)) {
-    selectedDifficultyId = getDefaultDifficultyId(raidCatalog, selectedVersion);
+    selectedDifficultyId = getDefaultDifficultyId(raidCatalog, selectedVersion, selectedRaidOption);
   }
 
   $: if (
@@ -213,7 +217,10 @@
   $: selectedBossMeta = bosses.find((boss) => boss.slug === selectedBoss);
   $: selectedWorldBoss = (worldData.bosses || []).find((boss) => boss.nameSlug === selectedBoss);
   $: selectedEditionSlug = getApiEditionSlug(raidCatalog, selectedVersion);
-  $: selectedMetric = selectedSpecMeta ? resolveMetricForSpec(selectedSpecMeta) : 'dps';
+  $: roleMetrics = selectedSpecMeta
+    ? metricsForSpec(selectedSpecMeta)
+    : (['dps'] as RankingMetric[]);
+  $: selectedMetric = resolveMetric(metricChoice, roleMetrics);
   $: selectedDifficulty =
     difficultyOptions.find((option) => option.value === selectedDifficultyId)?.label || 'Normal';
   $: selectedZoneId = selectedRaidOption?.zoneId || selectedWorldBoss?.raidId || 0;
@@ -231,12 +238,15 @@
     oneditionchange?.(version);
   }
 
-  function resolveMetricForSpec(spec: WowSpec) {
+  function metricsForSpec(spec: WowSpec): RankingMetric[] {
     const role = rolesById.get(Number(spec?.roleId)) as WowRole | undefined;
-    const metric = String(role?.metric || role?.Metric || '')
-      .trim()
-      .toLowerCase();
-    return metric === 'hps' ? 'hps' : 'dps';
+    const fallback =
+      String(role?.metric || role?.Metric || '')
+        .trim()
+        .toLowerCase() === 'hps'
+        ? 'hps'
+        : 'dps';
+    return metricsForRole(role?.code, fallback);
   }
 
   function getSpecClass(spec: WowSpec): WowClass | null {
@@ -254,7 +264,9 @@
     const name = String(role?.name || '').toLowerCase();
     if (code === 'tank' || name.includes('tank')) return 'Tank';
     if (code === 'heal' || name.includes('heal')) return 'Healer';
-    if (code === 'dps' || code === 'mdps' || code === 'rdps' || name.includes('dps')) return 'DPS';
+    if (code === 'mdps' || name.includes('melee')) return 'Melee';
+    if (code === 'rdps' || name.includes('ranged')) return 'Ranged';
+    if (code === 'dps' || name.includes('dps')) return 'DPS';
     return 'Other';
   }
 
@@ -294,6 +306,7 @@
       fromDate: params.get('fromDate') ?? '',
       toDate: params.get('toDate') ?? ''
     };
+    metricChoice = params.get('metric') ?? '';
     const querySort = (params.get('sort') ?? 'rank') as RankingSort;
     rankingSort = ['rank', 'performance', 'duration', 'date'].includes(querySort)
       ? querySort
@@ -349,6 +362,8 @@
     else url.searchParams.delete('fromDate');
     if (rankingFilters.toDate) url.searchParams.set('toDate', rankingFilters.toDate);
     else url.searchParams.delete('toDate');
+    if (selectedMetric !== roleMetrics[0]) url.searchParams.set('metric', selectedMetric);
+    else url.searchParams.delete('metric');
     if (rankingSort !== 'rank') url.searchParams.set('sort', rankingSort);
     else url.searchParams.delete('sort');
 
@@ -426,6 +441,7 @@
 
   $: if (hasHydratedQuery && selectedBoss && selectedSpec && !linkedReportError) {
     void selectedDifficultyId;
+    void selectedMetric;
     void loadRankings();
   }
 
@@ -448,6 +464,7 @@
     void selectedBoss;
     void selectedSpec;
     void selectedDifficultyId;
+    void selectedMetric;
     syncSelectionsToQuery();
   }
 </script>
@@ -487,6 +504,11 @@
       raidPlaceholder="— choose a raid —"
       bossPlaceholder="— choose a boss —"
     />
+    <MetricSelect
+      metrics={roleMetrics}
+      value={selectedMetric}
+      onselect={(metric) => (metricChoice = metric)}
+    />
     {#if difficultyOptions.length > 1}
       <label class="difficulty-control">
         Difficulty
@@ -509,6 +531,7 @@
       {linkedReport}
       edition={selectedEditionSlug}
       bossIconName={selectedBossIconName}
+      bossName={selectedBossName}
       initialFilters={rankingFilters}
       initialSort={rankingSort}
       loadingMore={rankingsLoadingMore}

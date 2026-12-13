@@ -1,0 +1,3593 @@
+{
+  "version": "retail",
+  "source": "https://github.com/gitarrg/lorrgs/tree/251a143c (MIT)",
+  "classes": [
+    {
+      "id": 6,
+      "name": "Death Knight",
+      "color": "#C41E3A",
+      "spells": [
+        {
+          "id": 48265,
+          "name": "Death's Advance",
+          "icon": "spell_shadow_demonicempathy.jpg",
+          "cooldown": 45,
+          "duration": 10,
+          "color": "#b82cbf",
+          "show": false,
+          "variations": [
+            444347
+          ],
+          "tags": [
+            "move"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 51052,
+          "name": "Anti-Magic Zone",
+          "icon": "spell_deathknight_antimagiczone.jpg",
+          "cooldown": 120,
+          "duration": 10,
+          "color": "#d58cff",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "raid_cd"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 48707,
+          "name": "Anti-Magic Shell",
+          "icon": "spell_shadow_antimagicshell.jpg",
+          "cooldown": 60,
+          "duration": 5,
+          "color": "#8ced53",
+          "show": false,
+          "variations": [],
+          "tags": [],
+          "event": "cast"
+        },
+        {
+          "id": 48792,
+          "name": "Icebound Fortitude",
+          "icon": "spell_deathknight_iceboundfortitude.jpg",
+          "cooldown": 180,
+          "duration": 8,
+          "color": "#53aaed",
+          "show": true,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 49039,
+          "name": "Lichborne",
+          "icon": "spell_shadow_raisedead.jpg",
+          "cooldown": 120,
+          "duration": 10,
+          "color": "#999999",
+          "show": true,
+          "variations": [],
+          "tags": [],
+          "event": "cast"
+        },
+        {
+          "id": 439843,
+          "name": "Reaper's Mark",
+          "icon": "inv_ability_deathbringerdeathknight_reapersmark.jpg",
+          "cooldown": 45,
+          "duration": 12,
+          "color": "#1ce6d5",
+          "show": false,
+          "variations": [],
+          "tags": [],
+          "event": "cast"
+        }
+      ],
+      "specs": [
+        {
+          "id": 250,
+          "name": "Blood",
+          "role": "tank",
+          "spells": [
+            {
+              "id": 49028,
+              "name": "Dancing Rune Weapon",
+              "icon": "inv_sword_07.jpg",
+              "cooldown": 120,
+              "duration": 8,
+              "color": "#ffbd24",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "tank"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 55233,
+              "name": "Vampiric Blood",
+              "icon": "spell_shadow_lifedrain.jpg",
+              "cooldown": 90,
+              "duration": 10,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "tank"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 123981,
+              "name": "Purgatory",
+              "icon": "inv_misc_shadowegg.jpg",
+              "cooldown": 240,
+              "duration": 3,
+              "color": "#31b038",
+              "show": false,
+              "variations": [],
+              "tags": [
+                "tank"
+              ],
+              "event": "applydebuff"
+            }
+          ]
+        },
+        {
+          "id": 251,
+          "name": "Frost",
+          "role": "mdps",
+          "spells": [
+            {
+              "id": 51271,
+              "name": "Pillar of Frost",
+              "icon": "ability_deathknight_pillaroffrost.jpg",
+              "cooldown": 60,
+              "duration": 12,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 46585,
+              "name": "Raise Dead",
+              "icon": "inv_pet_ghoul.jpg",
+              "cooldown": 120,
+              "duration": 60,
+              "color": "#c7ba28",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 1249658,
+              "name": "Breath of Sindragosa",
+              "icon": "spell_deathknight_breathofsindragosa.jpg",
+              "cooldown": 90,
+              "duration": 0,
+              "color": "#52abff",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "applybuff"
+            },
+            {
+              "id": 279302,
+              "name": "Frostwyrm's Fury",
+              "icon": "achievement_boss_sindragosa.jpg",
+              "cooldown": 90,
+              "duration": 0,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 252,
+          "name": "Unholy",
+          "role": "mdps",
+          "spells": [
+            {
+              "id": 42650,
+              "name": "Army of the Dead",
+              "icon": "spell_deathknight_armyofthedead.jpg",
+              "cooldown": 240,
+              "duration": 30,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dynamic_cd",
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 1233448,
+              "name": "Dark Transformation",
+              "icon": "achievement_boss_festergutrotface.jpg",
+              "cooldown": 45,
+              "duration": 15,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dynamic_cd",
+                "dps"
+              ],
+              "event": "cast"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Demon Hunter",
+      "color": "#A330C9",
+      "spells": [
+        {
+          "id": 370966,
+          "name": "The Hunt",
+          "icon": "ability_ardenweald_demonhunter.jpg",
+          "cooldown": 90,
+          "duration": 6,
+          "color": "#2075d6",
+          "show": true,
+          "variations": [],
+          "tags": [],
+          "event": "cast"
+        },
+        {
+          "id": 196718,
+          "name": "Darkness",
+          "icon": "ability_demonhunter_darkness.jpg",
+          "cooldown": 180,
+          "duration": 8,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "raid_cd"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 198793,
+          "name": "Vengeful Retreat",
+          "icon": "ability_demonhunter_vengefulretreat2.jpg",
+          "cooldown": 25,
+          "duration": 0,
+          "color": "#c95bcf",
+          "show": false,
+          "variations": [],
+          "tags": [],
+          "event": "cast"
+        }
+      ],
+      "specs": [
+        {
+          "id": 577,
+          "name": "Havoc",
+          "role": "mdps",
+          "spells": [
+            {
+              "id": 258860,
+              "name": "Essence Break",
+              "icon": "spell_shadow_ritualofsacrifice.jpg",
+              "cooldown": 40,
+              "duration": 4,
+              "color": "#9177fc",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 200166,
+              "name": "Metamorphosis",
+              "icon": "ability_demonhunter_metamorphasisdps.jpg",
+              "cooldown": 120,
+              "duration": 20,
+              "color": "#348540",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 198013,
+              "name": "Eye Beam",
+              "icon": "ability_demonhunter_eyebeam.jpg",
+              "cooldown": 40,
+              "duration": 2,
+              "color": "#c531ff",
+              "show": false,
+              "variations": [
+                452497
+              ],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 198589,
+              "name": "Blur",
+              "icon": "ability_demonhunter_blur.jpg",
+              "cooldown": 60,
+              "duration": 10,
+              "color": "#A330C9",
+              "show": false,
+              "variations": [],
+              "tags": [
+                "defensive"
+              ],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 581,
+          "name": "Vengeance",
+          "role": "tank",
+          "spells": [
+            {
+              "id": 204021,
+              "name": "Fiery Brand",
+              "icon": "ability_demonhunter_fierybrand.jpg",
+              "cooldown": 60,
+              "duration": 10,
+              "color": "#7aeb34",
+              "show": false,
+              "variations": [],
+              "tags": [
+                "tank"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 212084,
+              "name": "Fel Devastation",
+              "icon": "ability_demonhunter_feldevastation.jpg",
+              "cooldown": 40,
+              "duration": 2,
+              "color": "#34ebe1",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 187827,
+              "name": "Metamorphosis",
+              "icon": "ability_demonhunter_metamorphasistank.jpg",
+              "cooldown": 180,
+              "duration": 15,
+              "color": "#348540",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "tank"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 209261,
+              "name": "Last Resort",
+              "icon": "inv_glaive_1h_artifactaldorchi_d_06.jpg",
+              "cooldown": 480,
+              "duration": 15,
+              "color": "#348540",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "tank"
+              ],
+              "event": "applydebuff"
+            },
+            {
+              "id": 390163,
+              "name": "Sigil of Spite",
+              "icon": "inv_ability_demonhunter_elysiandecree.jpg",
+              "cooldown": 60,
+              "duration": 2,
+              "color": "#748534",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 1480,
+          "name": "Devourer",
+          "role": "rdps",
+          "spells": [
+            {
+              "id": 1217607,
+              "name": "Void Metamorphosis",
+              "icon": "inv_112_ability_demonhunter_metamorphasisvoid.jpg",
+              "cooldown": 0,
+              "duration": 0,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "applybuff"
+            },
+            {
+              "id": 1221150,
+              "name": "Collapsing Star",
+              "icon": "inv_12_dh_void_ability_collapsingstar.jpg",
+              "cooldown": 0,
+              "duration": 0,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 1246167,
+              "name": "The Hunt",
+              "icon": "inv_12_voiddh_ability_thehunt.jpg",
+              "cooldown": 90,
+              "duration": 6,
+              "color": "#2075d6",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 267134,
+              "name": "Drop Void Meta",
+              "icon": "inv_12_dh_void_ability_collapsingstar.jpg",
+              "cooldown": 0,
+              "duration": 0,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 198589,
+              "name": "Blur",
+              "icon": "ability_demonhunter_blur.jpg",
+              "cooldown": 60,
+              "duration": 10,
+              "color": "#A330C9",
+              "show": false,
+              "variations": [],
+              "tags": [
+                "defensive"
+              ],
+              "event": "cast"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Druid",
+      "color": "#FF7C0A",
+      "spells": [
+        {
+          "id": 391528,
+          "name": "Convoke the Spirits",
+          "icon": "ability_ardenweald_druid.jpg",
+          "cooldown": 60,
+          "duration": 4,
+          "color": "",
+          "show": true,
+          "variations": [],
+          "tags": [
+            "raid_cd"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 106898,
+          "name": "Stampeding Roar",
+          "icon": "spell_druid_stampedingroar_cat.jpg",
+          "cooldown": 120,
+          "duration": 8,
+          "color": "",
+          "show": false,
+          "variations": [
+            77764,
+            77761
+          ],
+          "tags": [
+            "move"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 22812,
+          "name": "Barkskin",
+          "icon": "spell_nature_stoneclawtotem.jpg",
+          "cooldown": 60,
+          "duration": 8,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        }
+      ],
+      "specs": [
+        {
+          "id": 102,
+          "name": "Balance",
+          "role": "rdps",
+          "spells": [
+            {
+              "id": 5487,
+              "name": "Bear Form",
+              "icon": "ability_racial_bearform.jpg",
+              "cooldown": 0,
+              "duration": 0,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [
+                "defensive"
+              ],
+              "event": "applybuff"
+            },
+            {
+              "id": 383410,
+              "name": "Celestial Alignment",
+              "icon": "spell_nature_natureguardian.jpg",
+              "cooldown": 120,
+              "duration": 15,
+              "color": "hsl(230, 60%, 70%)",
+              "show": true,
+              "variations": [
+                383410,
+                194223,
+                390414,
+                102560
+              ],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 205636,
+              "name": "Force of Nature",
+              "icon": "ability_druid_forceofnature.jpg",
+              "cooldown": 60,
+              "duration": 10,
+              "color": "#C7B064",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 202770,
+              "name": "Fury of Elune",
+              "icon": "ability_druid_dreamstate.jpg",
+              "cooldown": 60,
+              "duration": 8,
+              "color": "#749cdb",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 1233346,
+              "name": "Solar Eclipse",
+              "icon": "ability_druid_eclipseorange.jpg",
+              "cooldown": 32,
+              "duration": 15,
+              "color": "#DAA925",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 1233272,
+              "name": "Lunar Eclipse",
+              "icon": "ability_druid_eclipse.jpg",
+              "cooldown": 32,
+              "duration": 15,
+              "color": "#4D4BE4",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 103,
+          "name": "Feral",
+          "role": "mdps",
+          "spells": [
+            {
+              "id": 5487,
+              "name": "Bear Form",
+              "icon": "ability_racial_bearform.jpg",
+              "cooldown": 0,
+              "duration": 0,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [
+                "defensive"
+              ],
+              "event": "applybuff"
+            },
+            {
+              "id": 61336,
+              "name": "Survival Instincts",
+              "icon": "ability_druid_tigersroar.jpg",
+              "cooldown": 180,
+              "duration": 6,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "defensive"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 106951,
+              "name": "Berserk",
+              "icon": "ability_druid_berserk.jpg",
+              "cooldown": 120,
+              "duration": 15,
+              "color": "hsl(230, 60%, 70%)",
+              "show": true,
+              "variations": [
+                102543
+              ],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 58984,
+              "name": "Shadowmeld",
+              "icon": "ability_ambush.jpg",
+              "cooldown": 120,
+              "duration": 0,
+              "color": "#999999",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 274837,
+              "name": "Feral Frenzy",
+              "icon": "ability_druid_rake.jpg",
+              "cooldown": 45,
+              "duration": 6,
+              "color": "#c43333",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "applybuff"
+            },
+            {
+              "id": 5217,
+              "name": "Tiger's Fury",
+              "icon": "ability_mount_jungletiger.jpg",
+              "cooldown": 30,
+              "duration": 6,
+              "color": "#fcdf03",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "applybuff"
+            }
+          ]
+        },
+        {
+          "id": 104,
+          "name": "Guardian",
+          "role": "tank",
+          "spells": [
+            {
+              "id": 61336,
+              "name": "Survival Instincts",
+              "icon": "ability_druid_tigersroar.jpg",
+              "cooldown": 180,
+              "duration": 6,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "defensive"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 102558,
+              "name": "Incarnation: Guardian of Ursoc",
+              "icon": "spell_druid_incarnation.jpg",
+              "cooldown": 180,
+              "duration": 30,
+              "color": "hsl(230, 60%, 70%)",
+              "show": true,
+              "variations": [
+                50334
+              ],
+              "tags": [
+                "tank"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 22842,
+              "name": "Frenzied Regeneration",
+              "icon": "ability_bullrush.jpg",
+              "cooldown": 36,
+              "duration": 3,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 204066,
+              "name": "Lunar Beam",
+              "icon": "spell_nature_moonglow.jpg",
+              "cooldown": 60,
+              "duration": 8,
+              "color": "#52A9C4",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 105,
+          "name": "Restoration",
+          "role": "heal",
+          "spells": [
+            {
+              "id": 5487,
+              "name": "Bear Form",
+              "icon": "ability_racial_bearform.jpg",
+              "cooldown": 0,
+              "duration": 0,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [
+                "defensive"
+              ],
+              "event": "applybuff"
+            },
+            {
+              "id": 740,
+              "name": "Tranquility",
+              "icon": "spell_nature_tranquility.jpg",
+              "cooldown": 150,
+              "duration": 6,
+              "color": "#6cbfd9",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 33891,
+              "name": "Incarnation: Tree of Life",
+              "icon": "ability_druid_improvedtreeform.jpg",
+              "cooldown": 120,
+              "duration": 30,
+              "color": "hsl(230, 60%, 70%)",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 392360,
+              "name": "Reforestation",
+              "icon": "inv_herbalism_70_yserallineseed.jpg",
+              "cooldown": 0,
+              "duration": 9,
+              "color": "#339944",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "removebuff"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Evoker",
+      "color": "#33937F",
+      "spells": [
+        {
+          "id": 363916,
+          "name": "Obsidian Scales",
+          "icon": "inv_artifact_dragonscales.jpg",
+          "cooldown": 150,
+          "duration": 12,
+          "color": "#915f59",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 370553,
+          "name": "Tip the Scales",
+          "icon": "ability_evoker_tipthescales.jpg",
+          "cooldown": 120,
+          "duration": 0,
+          "color": "#e8bf46",
+          "show": false,
+          "variations": [],
+          "tags": [],
+          "event": "cast"
+        },
+        {
+          "id": 374227,
+          "name": "Zephyr",
+          "icon": "ability_evoker_hoverblack.jpg",
+          "cooldown": 120,
+          "duration": 8,
+          "color": "#d6b969",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "raid_cd"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 374968,
+          "name": "Time Spiral",
+          "icon": "ability_evoker_timespiral.jpg",
+          "cooldown": 120,
+          "duration": 10,
+          "color": "#c4d669",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "raid_cd",
+            "move"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 406732,
+          "name": "Spatial Paradox",
+          "icon": "ability_evoker_stretchtime.jpg",
+          "cooldown": 120,
+          "duration": 10,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "move"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 370665,
+          "name": "Rescue",
+          "icon": "ability_evoker_flywithme.jpg",
+          "cooldown": 60,
+          "duration": 0,
+          "color": "#8bc1ff",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "move"
+          ],
+          "event": "cast"
+        }
+      ],
+      "specs": [
+        {
+          "id": 1467,
+          "name": "Devastation",
+          "role": "rdps",
+          "spells": [
+            {
+              "id": 368847,
+              "name": "Firestorm",
+              "icon": "ability_evoker_firestorm.jpg",
+              "cooldown": 20,
+              "duration": 12,
+              "color": "#eb3f3f",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 375087,
+              "name": "Dragonrage",
+              "icon": "ability_evoker_dragonrage.jpg",
+              "cooldown": 120,
+              "duration": 14,
+              "color": "#eb3f3f",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 433874,
+              "name": "Deep Breath",
+              "icon": "ability_evoker_deepbreath.jpg",
+              "cooldown": 120,
+              "duration": 0,
+              "color": "#e8bf46",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 382266,
+              "name": "Fire Breath",
+              "icon": "ability_evoker_firebreath.jpg",
+              "cooldown": 30,
+              "duration": 0,
+              "color": "#eb3f3f",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 382411,
+              "name": "Eternity Surge",
+              "icon": "ability_evoker_eternitysurge.jpg",
+              "cooldown": 30,
+              "duration": 0,
+              "color": "#308fbf",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 1468,
+          "name": "Preservation",
+          "role": "heal",
+          "spells": [
+            {
+              "id": 370960,
+              "name": "Emerald Communion",
+              "icon": "ability_evoker_green_01.jpg",
+              "cooldown": 180,
+              "duration": 5,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 363534,
+              "name": "Rewind",
+              "icon": "ability_evoker_rewind.jpg",
+              "cooldown": 180,
+              "duration": 0,
+              "color": "#e8bf46",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 359816,
+              "name": "Dreamflight",
+              "icon": "ability_evoker_dreamflight.jpg",
+              "cooldown": 120,
+              "duration": 15,
+              "color": "#33a36d",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 355936,
+              "name": "Dream Breath",
+              "icon": "ability_evoker_dreambreath.jpg",
+              "cooldown": 30,
+              "duration": 0,
+              "color": "#59ebb3",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 370537,
+              "name": "Stasis",
+              "icon": "ability_evoker_stasis.jpg",
+              "cooldown": 90,
+              "duration": 30,
+              "color": "#e8bf46",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 370564,
+              "name": "Stasis Pop",
+              "icon": "",
+              "cooldown": 0,
+              "duration": 0,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 1473,
+          "name": "Augmentation",
+          "role": "rdps",
+          "spells": [
+            {
+              "id": 395296,
+              "name": "Ebon Might Buff",
+              "icon": "spell_sarkareth.jpg",
+              "cooldown": 0,
+              "duration": 0,
+              "color": "#bf8330",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "applybuff"
+            },
+            {
+              "id": 403631,
+              "name": "Breath of Eons",
+              "icon": "ability_evoker_breathofeons.jpg",
+              "cooldown": 120,
+              "duration": 12,
+              "color": "#e4e267",
+              "show": true,
+              "variations": [
+                442204
+              ],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 404977,
+              "name": "Time Skip",
+              "icon": "ability_evoker_timeskip.jpg",
+              "cooldown": 180,
+              "duration": 0,
+              "color": "#e8bf46",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Hunter",
+      "color": "#AAD372",
+      "spells": [
+        {
+          "id": 109304,
+          "name": "Exhilaration",
+          "icon": "ability_hunter_onewithnature.jpg",
+          "cooldown": 120,
+          "duration": 0,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 186265,
+          "name": "Aspect of the Turtle",
+          "icon": "ability_hunter_pet_turtle.jpg",
+          "cooldown": 120,
+          "duration": 0,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "applybuff"
+        },
+        {
+          "id": 264735,
+          "name": "Survival of the Fittest",
+          "icon": "spell_nature_spiritarmor.jpg",
+          "cooldown": 180,
+          "duration": 8,
+          "color": "",
+          "show": false,
+          "variations": [
+            281195
+          ],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 186257,
+          "name": "Aspect of the Cheetah",
+          "icon": "ability_mount_jungletiger.jpg",
+          "cooldown": 180,
+          "duration": 12,
+          "color": "#F5D833",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "move"
+          ],
+          "event": "cast"
+        }
+      ],
+      "specs": [
+        {
+          "id": 253,
+          "name": "Beast Mastery",
+          "role": "rdps",
+          "spells": [
+            {
+              "id": 19574,
+              "name": "Bestial Wrath",
+              "icon": "ability_druid_ferociousbite.jpg",
+              "cooldown": 30,
+              "duration": 15,
+              "color": "#e6960f",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 254,
+          "name": "Marksmanship",
+          "role": "rdps",
+          "spells": [
+            {
+              "id": 288613,
+              "name": "Trueshot",
+              "icon": "ability_trueshot.jpg",
+              "cooldown": 120,
+              "duration": 0,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "applybuff"
+            },
+            {
+              "id": 260243,
+              "name": "Volley",
+              "icon": "ability_hunter_rapidkilling.jpg",
+              "cooldown": 45,
+              "duration": 6,
+              "color": "#bf8686",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 212431,
+              "name": "Explosive Shot",
+              "icon": "ability_hunter_explosiveshot.jpg",
+              "cooldown": 30,
+              "duration": 3,
+              "color": "#e67e22",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 255,
+          "name": "Survival",
+          "role": "mdps",
+          "spells": [
+            {
+              "id": 1250646,
+              "name": "Takedown",
+              "icon": "inv12_ability_hunter_takedown.jpg",
+              "cooldown": 90,
+              "duration": 8,
+              "color": "hsl(25, 60%, 50%)",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 1261193,
+              "name": "Boomstick",
+              "icon": "inv_musket_04.jpg",
+              "cooldown": 60,
+              "duration": 3,
+              "color": "hsl(40, 40%, 70%)",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 186289,
+              "name": "Aspect of the Eagle",
+              "icon": "spell_hunter_aspectoftheironhawk.jpg",
+              "cooldown": 90,
+              "duration": 15,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Mage",
+      "color": "#3FC7EB",
+      "spells": [
+        {
+          "id": 45438,
+          "name": "Ice Block",
+          "icon": "spell_frost_frost.jpg",
+          "cooldown": 240,
+          "duration": 0,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "applybuff"
+        },
+        {
+          "id": 55342,
+          "name": "Mirror Image",
+          "icon": "spell_magic_lesserinvisibilty.jpg",
+          "cooldown": 120,
+          "duration": 40,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "applybuff"
+        },
+        {
+          "id": 342246,
+          "name": "Alter Time",
+          "icon": "spell_mage_altertime.jpg",
+          "cooldown": 60,
+          "duration": 0,
+          "color": "",
+          "show": false,
+          "variations": [
+            342246
+          ],
+          "tags": [
+            "defensive"
+          ],
+          "event": "applybuff"
+        },
+        {
+          "id": 414658,
+          "name": "Ice Cold",
+          "icon": "spell_fire_bluefire.jpg",
+          "cooldown": 240,
+          "duration": 6,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        }
+      ],
+      "specs": [
+        {
+          "id": 62,
+          "name": "Arcane",
+          "role": "rdps",
+          "spells": [
+            {
+              "id": 365350,
+              "name": "Arcane Surge",
+              "icon": "ability_mage_arcanesurge.jpg",
+              "cooldown": 90,
+              "duration": 12,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 12051,
+              "name": "Evocation",
+              "icon": "spell_nature_purge.jpg",
+              "cooldown": 90,
+              "duration": 6,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 235450,
+              "name": "Prismatic Barrier",
+              "icon": "spell_magearmor.jpg",
+              "cooldown": 25,
+              "duration": 0,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [
+                "defensive"
+              ],
+              "event": "applybuff"
+            },
+            {
+              "id": 321507,
+              "name": "Touch of the Magi",
+              "icon": "ability_mage_netherwindpresence.jpg",
+              "cooldown": 45,
+              "duration": 8,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 63,
+          "name": "Fire",
+          "role": "rdps",
+          "spells": [
+            {
+              "id": 190319,
+              "name": "Combustion",
+              "icon": "spell_fire_sealoffire.jpg",
+              "cooldown": 60,
+              "duration": 10,
+              "color": "#e3b02d",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 153561,
+              "name": "Meteor",
+              "icon": "spell_mage_meteor.jpg",
+              "cooldown": 45,
+              "duration": 0,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 235313,
+              "name": "Blazing Barrier",
+              "icon": "ability_mage_moltenarmor.jpg",
+              "cooldown": 25,
+              "duration": 0,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [
+                "defensive"
+              ],
+              "event": "applybuff"
+            },
+            {
+              "id": 87023,
+              "name": "Cauterize",
+              "icon": "spell_fire_rune.jpg",
+              "cooldown": 300,
+              "duration": 6,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [
+                "defensive"
+              ],
+              "event": "applydebuff"
+            }
+          ]
+        },
+        {
+          "id": 64,
+          "name": "Frost",
+          "role": "rdps",
+          "spells": [
+            {
+              "id": 84714,
+              "name": "Frozen Orb",
+              "icon": "spell_frost_frozenorb.jpg",
+              "cooldown": 60,
+              "duration": 0,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dynamic_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 205021,
+              "name": "Ray of Frost",
+              "icon": "ability_mage_rayoffrost.jpg",
+              "cooldown": 60,
+              "duration": 5,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 11426,
+              "name": "Ice Barrier",
+              "icon": "spell_ice_lament.jpg",
+              "cooldown": 25,
+              "duration": 0,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [
+                "defensive"
+              ],
+              "event": "applybuff"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Monk",
+      "color": "#00FF98",
+      "spells": [
+        {
+          "id": 115203,
+          "name": "Fortifying Brew",
+          "icon": "ability_monk_fortifyingale_new.jpg",
+          "cooldown": 180,
+          "duration": 15,
+          "color": "#ffb145",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 322109,
+          "name": "Touch of Death",
+          "icon": "ability_monk_touchofdeath.jpg",
+          "cooldown": 180,
+          "duration": 0,
+          "color": "#c72649",
+          "show": true,
+          "variations": [],
+          "tags": [],
+          "event": "cast"
+        }
+      ],
+      "specs": [
+        {
+          "id": 268,
+          "name": "Brewmaster",
+          "role": "tank",
+          "spells": [
+            {
+              "id": 322507,
+              "name": "Celestial Brew",
+              "icon": "ability_monk_ironskinbrew.jpg",
+              "cooldown": 60,
+              "duration": 0,
+              "color": "#45f9ff",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 132578,
+              "name": "Invoke Niuzao the Black Ox",
+              "icon": "spell_monk_brewmaster_spec.jpg",
+              "cooldown": 180,
+              "duration": 25,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "tank"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 115176,
+              "name": "Zen Meditation",
+              "icon": "ability_monk_zenmeditation.jpg",
+              "cooldown": 300,
+              "duration": 8,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "tank"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 325153,
+              "name": "Exploding Keg",
+              "icon": "archaeology_5_0_emptykegofbrewfatherxinwoyin.jpg",
+              "cooldown": 60,
+              "duration": 3,
+              "color": "#cc5a89",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 1241059,
+              "name": "Celestial Infusion",
+              "icon": "ability_monk_tigereyebrandy.jpg",
+              "cooldown": 45,
+              "duration": 0,
+              "color": "#dd422d",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 270,
+          "name": "Mistweaver",
+          "role": "heal",
+          "spells": [
+            {
+              "id": 322118,
+              "name": "Invoke Yu'lon, the Jade Serpent",
+              "icon": "ability_monk_dragonkick.jpg",
+              "cooldown": 120,
+              "duration": 4.5,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 115310,
+              "name": "Revival",
+              "icon": "spell_monk_revival.jpg",
+              "cooldown": 180,
+              "duration": 0,
+              "color": "#00FF98",
+              "show": true,
+              "variations": [
+                388615
+              ],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 325197,
+              "name": "Invoke Chi-Ji, the Red Crane",
+              "icon": "inv_pet_cranegod.jpg",
+              "cooldown": 120,
+              "duration": 25,
+              "color": "#e0bb36",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 116680,
+              "name": "Thunder Focus Tea",
+              "icon": "ability_monk_thunderfocustea.jpg",
+              "cooldown": 30,
+              "duration": 0,
+              "color": "#22a5e6",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 443028,
+              "name": "Celestial Conduit",
+              "icon": "inv_ability_conduitofthecelestialsmonk_celestialconduit.jpg",
+              "cooldown": 90,
+              "duration": 4,
+              "color": "#72d81e",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 269,
+          "name": "Windwalker",
+          "role": "mdps",
+          "spells": [
+            {
+              "id": 123904,
+              "name": "Invoke Xuen, the White Tiger",
+              "icon": "ability_monk_summontigerstatue.jpg",
+              "cooldown": 120,
+              "duration": 24,
+              "color": "#8cdbbc",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 1249625,
+              "name": "Zenith",
+              "icon": "inv_ability_monk_weaponsoforder.jpg",
+              "cooldown": 90,
+              "duration": 15,
+              "color": "#3DC280",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 392983,
+              "name": "Strike of the Windlord",
+              "icon": "inv_hand_1h_artifactskywall_d_01.jpg",
+              "cooldown": 40,
+              "duration": 6,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 122470,
+              "name": "Touch of Karma",
+              "icon": "ability_monk_touchofkarma.jpg",
+              "cooldown": 90,
+              "duration": 10,
+              "color": "#8afbff",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Paladin",
+      "color": "#F48CBA",
+      "spells": [
+        {
+          "id": 375576,
+          "name": "Divine Toll",
+          "icon": "inv_ability_paladin_divinetoll.jpg",
+          "cooldown": 60,
+          "duration": 0,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "dps"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 31884,
+          "name": "Avenging Wrath",
+          "icon": "spell_holy_avenginewrath.jpg",
+          "cooldown": 120,
+          "duration": 20,
+          "color": "#ffc107",
+          "show": true,
+          "variations": [
+            231895,
+            389539
+          ],
+          "tags": [
+            "raid_cd"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 6940,
+          "name": "Blessing of Sacrifice",
+          "icon": "spell_holy_sealofsacrifice.jpg",
+          "cooldown": 120,
+          "duration": 12,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [],
+          "event": "cast"
+        },
+        {
+          "id": 642,
+          "name": "Divine Shield",
+          "icon": "spell_holy_divineshield.jpg",
+          "cooldown": 300,
+          "duration": 8,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 498,
+          "name": "Divine Protection",
+          "icon": "spell_holy_divineprotection.jpg",
+          "cooldown": 60,
+          "duration": 8,
+          "color": "",
+          "show": false,
+          "variations": [
+            403876
+          ],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        }
+      ],
+      "specs": [
+        {
+          "id": 65,
+          "name": "Holy",
+          "role": "heal",
+          "spells": [
+            {
+              "id": 31821,
+              "name": "Aura Mastery",
+              "icon": "spell_holy_auramastery.jpg",
+              "cooldown": 180,
+              "duration": 8,
+              "color": "#dc65f5",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 200025,
+              "name": "Beacon of Virtue",
+              "icon": "ability_paladin_beaconofinsight.jpg",
+              "cooldown": 15,
+              "duration": 8,
+              "color": "#e3ca09",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 216331,
+              "name": "Avenging Crusader",
+              "icon": "ability_paladin_veneration.jpg",
+              "cooldown": 60,
+              "duration": 12,
+              "color": "#ffc107",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 114165,
+              "name": "Holy Prism",
+              "icon": "spell_paladin_holyprism.jpg",
+              "cooldown": 30,
+              "duration": 0,
+              "color": "#51df70",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 66,
+          "name": "Protection",
+          "role": "tank",
+          "spells": [
+            {
+              "id": 31850,
+              "name": "Ardent Defender",
+              "icon": "spell_holy_ardentdefender.jpg",
+              "cooldown": 120,
+              "duration": 8,
+              "color": "#fcea74",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "tank"
+              ],
+              "event": "applybuff"
+            },
+            {
+              "id": 212641,
+              "name": "Guardian of Ancient Kings",
+              "icon": "spell_holy_heroism.jpg",
+              "cooldown": 300,
+              "duration": 8,
+              "color": "",
+              "show": true,
+              "variations": [
+                86659
+              ],
+              "tags": [
+                "tank"
+              ],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 70,
+          "name": "Retribution",
+          "role": "mdps",
+          "spells": [
+            {
+              "id": 255937,
+              "name": "Wake of Ashes",
+              "icon": "inv_sword_2h_artifactashbringerfire_d_03.jpg",
+              "cooldown": 45,
+              "duration": 15,
+              "color": "#ff6e07",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 343527,
+              "name": "Execution Sentence",
+              "icon": "spell_paladin_executionsentence.jpg",
+              "cooldown": 60,
+              "duration": 8,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Priest",
+      "color": "#FFFFFF",
+      "spells": [
+        {
+          "id": 32375,
+          "name": "Mass Dispel",
+          "icon": "spell_arcane_massdispel.jpg",
+          "cooldown": 120,
+          "duration": 0,
+          "color": "#5f55f1",
+          "show": false,
+          "variations": [],
+          "tags": [],
+          "event": "cast"
+        },
+        {
+          "id": 73325,
+          "name": "Leap of Faith",
+          "icon": "priest_spell_leapoffaith_a.jpg",
+          "cooldown": 90,
+          "duration": 0,
+          "color": "#55daf1",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "move"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 19236,
+          "name": "Desperate Prayer",
+          "icon": "spell_holy_testoffaith.jpg",
+          "cooldown": 90,
+          "duration": 10,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 586,
+          "name": "Fade",
+          "icon": "spell_magic_lesserinvisibilty.jpg",
+          "cooldown": 30,
+          "duration": 5,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        }
+      ],
+      "specs": [
+        {
+          "id": 256,
+          "name": "Discipline",
+          "role": "heal",
+          "spells": [
+            {
+              "id": 62618,
+              "name": "Power Word: Barrier",
+              "icon": "spell_holy_powerwordbarrier.jpg",
+              "cooldown": 180,
+              "duration": 10,
+              "color": "#b3ad91",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 472433,
+              "name": "Evangelism",
+              "icon": "spell_holy_divineillumination.jpg",
+              "cooldown": 90,
+              "duration": 0,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 194509,
+              "name": "Power Word: Radiance",
+              "icon": "spell_priest_power-word.jpg",
+              "cooldown": 20,
+              "duration": 0,
+              "color": "#edbb2f",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 421453,
+              "name": "Ultimate Penitence",
+              "icon": "ability_priest_ascendance.jpg",
+              "cooldown": 240,
+              "duration": 6,
+              "color": "#aed61d",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 257,
+          "name": "Holy",
+          "role": "heal",
+          "spells": [
+            {
+              "id": 64843,
+              "name": "Divine Hymn",
+              "icon": "spell_holy_divinehymn.jpg",
+              "cooldown": 180,
+              "duration": 8,
+              "color": "#d7abdb",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 200183,
+              "name": "Apotheosis",
+              "icon": "ability_priest_ascension.jpg",
+              "cooldown": 120,
+              "duration": 20,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 27827,
+              "name": "Spirit of Redemption",
+              "icon": "inv_enchant_essenceeternallarge.jpg",
+              "cooldown": 0,
+              "duration": 0,
+              "color": "#82eeff",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "applybuff"
+            },
+            {
+              "id": 120517,
+              "name": "Halo",
+              "icon": "ability_priest_halo.jpg",
+              "cooldown": 60,
+              "duration": 0,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 258,
+          "name": "Shadow",
+          "role": "rdps",
+          "spells": [
+            {
+              "id": 228260,
+              "name": "Voidform",
+              "icon": "spell_priest_void-blast.jpg",
+              "cooldown": 120,
+              "duration": 15,
+              "color": "#b330e3",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 263165,
+              "name": "Void Torrent",
+              "icon": "spell_priest_voidsear.jpg",
+              "cooldown": 30,
+              "duration": 3,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 47585,
+              "name": "Dispersion",
+              "icon": "spell_shadow_dispersion.jpg",
+              "cooldown": 120,
+              "duration": 6,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 15286,
+              "name": "Vampiric Embrace",
+              "icon": "spell_shadow_unsummonbuilding.jpg",
+              "cooldown": 120,
+              "duration": 15,
+              "color": "#446fc7",
+              "show": false,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 120644,
+              "name": "Halo",
+              "icon": "ability_priest_halo_shadow.jpg",
+              "cooldown": 60,
+              "duration": 0,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Rogue",
+      "color": "#FFF468",
+      "spells": [
+        {
+          "id": 1856,
+          "name": "Vanish",
+          "icon": "ability_vanish.jpg",
+          "cooldown": 120,
+          "duration": 0,
+          "color": "#999999",
+          "show": false,
+          "variations": [],
+          "tags": [],
+          "event": "cast"
+        },
+        {
+          "id": 31224,
+          "name": "Cloak of Shadows",
+          "icon": "spell_shadow_nethercloak.jpg",
+          "cooldown": 60,
+          "duration": 5,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 45182,
+          "name": "Cheating Death",
+          "icon": "ability_rogue_cheatdeath.jpg",
+          "cooldown": 360,
+          "duration": 3,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "applybuff"
+        },
+        {
+          "id": 5277,
+          "name": "Evasion",
+          "icon": "spell_shadow_shadowward.jpg",
+          "cooldown": 120,
+          "duration": 10,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 185311,
+          "name": "Crimson Vial",
+          "icon": "ability_rogue_crimsonvial.jpg",
+          "cooldown": 30,
+          "duration": 4,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 1966,
+          "name": "Feint",
+          "icon": "ability_rogue_feint.jpg",
+          "cooldown": 15,
+          "duration": 6,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        }
+      ],
+      "specs": [
+        {
+          "id": 259,
+          "name": "Assassination",
+          "role": "mdps",
+          "spells": [
+            {
+              "id": 5938,
+              "name": "Shiv",
+              "icon": "inv_throwingknife_04.jpg",
+              "cooldown": 25,
+              "duration": 0,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 360194,
+              "name": "Deathmark",
+              "icon": "ability_rogue_deathmark.jpg",
+              "cooldown": 120,
+              "duration": 16,
+              "color": "#cc5466",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 385627,
+              "name": "Kingsbane",
+              "icon": "inv_knife_1h_artifactgarona_d_01.jpg",
+              "cooldown": 60,
+              "duration": 14,
+              "color": "#4cc2d4",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 260,
+          "name": "Outlaw",
+          "role": "mdps",
+          "spells": [
+            {
+              "id": 13750,
+              "name": "Adrenaline Rush",
+              "icon": "spell_shadow_shadowworddominate.jpg",
+              "cooldown": 0,
+              "duration": 20,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 51690,
+              "name": "Killing Spree",
+              "icon": "ability_rogue_murderspree.jpg",
+              "cooldown": 120,
+              "duration": 0,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 381989,
+              "name": "Keep It Rolling",
+              "icon": "ability_rogue_keepitrolling.jpg",
+              "cooldown": 0,
+              "duration": 30,
+              "color": "#b3702d",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 261,
+          "name": "Subtlety",
+          "role": "mdps",
+          "spells": [
+            {
+              "id": 121471,
+              "name": "Shadow Blades",
+              "icon": "inv_knife_1h_grimbatolraid_d_03.jpg",
+              "cooldown": 180,
+              "duration": 20,
+              "color": "#9a1be3",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 185313,
+              "name": "Shadow Dance",
+              "icon": "ability_rogue_shadowdance.jpg",
+              "cooldown": 0,
+              "duration": 8,
+              "color": "#cf5dab",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 280719,
+              "name": "Secret Technique",
+              "icon": "ability_rogue_sinistercalling.jpg",
+              "cooldown": 25,
+              "duration": 0,
+              "color": "#6c4cc2",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 426591,
+              "name": "Goremaw's Bite",
+              "icon": "inv_knife_1h_artifactfangs_d_01.jpg",
+              "cooldown": 45,
+              "duration": 14,
+              "color": "#8a2be2",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Shaman",
+      "color": "#0070DD",
+      "spells": [
+        {
+          "id": 192077,
+          "name": "Windrush Totem",
+          "icon": "ability_shaman_windwalktotem.jpg",
+          "cooldown": 120,
+          "duration": 15,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "move"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 79206,
+          "name": "Spiritwalker's Grace",
+          "icon": "spell_shaman_spiritwalkersgrace.jpg",
+          "cooldown": 120,
+          "duration": 15,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "move"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 21169,
+          "name": "Reincarnation",
+          "icon": "spell_shaman_improvedreincarnation.jpg",
+          "cooldown": 0,
+          "duration": 0,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 108271,
+          "name": "Astral Shift",
+          "icon": "ability_shaman_astralshift.jpg",
+          "cooldown": 90,
+          "duration": 12,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 381755,
+          "name": "Earth Elemental",
+          "icon": "spell_nature_earthelemental_totem.jpg",
+          "cooldown": 300,
+          "duration": 0,
+          "color": "#e0a757",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "applybuff"
+        }
+      ],
+      "specs": [
+        {
+          "id": 262,
+          "name": "Elemental",
+          "role": "rdps",
+          "spells": [
+            {
+              "id": 191634,
+              "name": "Stormkeeper",
+              "icon": "ability_thunderking_lightningwhip.jpg",
+              "cooldown": 60,
+              "duration": 0,
+              "color": "#00bfff",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 114050,
+              "name": "Ascendance",
+              "icon": "spell_fire_elementaldevastation.jpg",
+              "cooldown": 0,
+              "duration": 15,
+              "color": "#ffcb6b",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 263,
+          "name": "Enhancement",
+          "role": "mdps",
+          "spells": [
+            {
+              "id": 384352,
+              "name": "Doom Winds",
+              "icon": "ability_ironmaidens_swirlingvortex.jpg",
+              "cooldown": 60,
+              "duration": 8,
+              "color": "#42bff5",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 114051,
+              "name": "Ascendance",
+              "icon": "spell_fire_elementaldevastation.jpg",
+              "cooldown": 10,
+              "duration": 15,
+              "color": "#ffcb6b",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 197214,
+              "name": "Sundering",
+              "icon": "ability_rhyolith_lavapool.jpg",
+              "cooldown": 30,
+              "duration": 0,
+              "color": "hsl(10 80% 70%)",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 1218090,
+              "name": "Primordial Storm",
+              "icon": "ability_shaman_ascendance.jpg",
+              "cooldown": 0,
+              "duration": 0,
+              "color": "hsl(180 60% 60%)",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 264,
+          "name": "Restoration",
+          "role": "heal",
+          "spells": [
+            {
+              "id": 108280,
+              "name": "Healing Tide Totem",
+              "icon": "ability_shaman_healingtide.jpg",
+              "cooldown": 180,
+              "duration": 10,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 98008,
+              "name": "Spirit Link Totem",
+              "icon": "spell_shaman_spiritlink.jpg",
+              "cooldown": 180,
+              "duration": 6,
+              "color": "#24b385",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 114052,
+              "name": "Ascendance",
+              "icon": "spell_fire_elementaldevastation.jpg",
+              "cooldown": 180,
+              "duration": 0,
+              "color": "hsl(40 100% 70%)",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "raid_cd"
+              ],
+              "event": "applybuff"
+            },
+            {
+              "id": 378270,
+              "name": "Deeply Rooted Elements",
+              "icon": "inv_misc_herb_liferoot_stem.jpg",
+              "cooldown": 0,
+              "duration": 0,
+              "color": "hsl(40 90% 60%)",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "applybuff"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Warlock",
+      "color": "#8788EE",
+      "spells": [
+        {
+          "id": 104773,
+          "name": "Unending Resolve",
+          "icon": "spell_shadow_demonictactics.jpg",
+          "cooldown": 300,
+          "duration": 8,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 108416,
+          "name": "Dark Pact",
+          "icon": "spell_shadow_deathpact.jpg",
+          "cooldown": 60,
+          "duration": 0,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "applybuff"
+        },
+        {
+          "id": 452930,
+          "name": "Demonic Healthstone",
+          "icon": "warlock_-bloodstone.jpg",
+          "cooldown": 60,
+          "duration": 6,
+          "color": "#cc5252",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        }
+      ],
+      "specs": [
+        {
+          "id": 265,
+          "name": "Affliction",
+          "role": "rdps",
+          "spells": [
+            {
+              "id": 205180,
+              "name": "Summon Darkglare",
+              "icon": "inv_beholderwarlock.jpg",
+              "cooldown": 120,
+              "duration": 8,
+              "color": "#49ad6e",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 1257052,
+              "name": "Dark Harvest",
+              "icon": "inv_ability_warlock_soulrot.jpg",
+              "cooldown": 60,
+              "duration": 3,
+              "color": "#c35ec4",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 442726,
+              "name": "Malevolence",
+              "icon": "inv_ability_hellcallerwarlock_malevolence.jpg",
+              "cooldown": 60,
+              "duration": 20,
+              "color": "#8048cf",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 266,
+          "name": "Demonology",
+          "role": "rdps",
+          "spells": [
+            {
+              "id": 265187,
+              "name": "Summon Demonic Tyrant",
+              "icon": "inv_summondemonictyrant.jpg",
+              "cooldown": 60,
+              "duration": 15,
+              "color": "#9150ad",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 1276672,
+              "name": "Summon Doomguard",
+              "icon": "warlock_summon_doomguard.jpg",
+              "cooldown": 120,
+              "duration": 12,
+              "color": "#d9a336",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 1276452,
+              "name": "Grimoire: Imp Lord",
+              "icon": "inv_imp3_purple.jpg",
+              "cooldown": 120,
+              "duration": 20,
+              "color": "#43964a",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 1276467,
+              "name": "Grimoire: Fel Ravager",
+              "icon": "spell_shadow_summonfelhunter.jpg",
+              "cooldown": 120,
+              "duration": 20,
+              "color": "#c46837",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 267,
+          "name": "Destruction",
+          "role": "rdps",
+          "spells": [
+            {
+              "id": 1122,
+              "name": "Summon Infernal",
+              "icon": "spell_shadow_summoninfernal.jpg",
+              "cooldown": 180,
+              "duration": 30,
+              "color": "#91c45a",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 80240,
+              "name": "Havoc",
+              "icon": "ability_warlock_baneofhavoc.jpg",
+              "cooldown": 30,
+              "duration": 12,
+              "color": "#cc5252",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 442726,
+              "name": "Malevolence",
+              "icon": "inv_ability_hellcallerwarlock_malevolence.jpg",
+              "cooldown": 60,
+              "duration": 20,
+              "color": "#8048cf",
+              "show": true,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "name": "Warrior",
+      "color": "#C69B6D",
+      "spells": [
+        {
+          "id": 97462,
+          "name": "Rallying Cry",
+          "icon": "ability_warrior_rallyingcry.jpg",
+          "cooldown": 180,
+          "duration": 10,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "raid_cd"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 23920,
+          "name": "Spell Reflection",
+          "icon": "ability_warrior_shieldreflection.jpg",
+          "cooldown": 10,
+          "duration": 5,
+          "color": "",
+          "show": false,
+          "variations": [],
+          "tags": [
+            "defensive"
+          ],
+          "event": "cast"
+        },
+        {
+          "id": 107574,
+          "name": "Avatar",
+          "icon": "warrior_talent_icon_avatar.jpg",
+          "cooldown": 90,
+          "duration": 20,
+          "color": "",
+          "show": false,
+          "variations": [
+            401150
+          ],
+          "tags": [],
+          "event": "cast"
+        },
+        {
+          "id": 446035,
+          "name": "Bladestorm",
+          "icon": "ability_warrior_bladestorm.jpg",
+          "cooldown": 90,
+          "duration": 6,
+          "color": "",
+          "show": true,
+          "variations": [],
+          "tags": [
+            "dps"
+          ],
+          "event": "cast"
+        }
+      ],
+      "specs": [
+        {
+          "id": 71,
+          "name": "Arms",
+          "role": "mdps",
+          "spells": [
+            {
+              "id": 167105,
+              "name": "Colossus Smash",
+              "icon": "ability_warrior_colossussmash.jpg",
+              "cooldown": 45,
+              "duration": 10,
+              "color": "#ffbf29",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 118038,
+              "name": "Die by the Sword",
+              "icon": "ability_warrior_challange.jpg",
+              "cooldown": 120,
+              "duration": 8,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [
+                "defensive"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 260708,
+              "name": "Sweeping Strikes",
+              "icon": "ability_rogue_slicedice.jpg",
+              "cooldown": 30,
+              "duration": 15,
+              "color": "#ffbf29",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 436358,
+              "name": "Demolish",
+              "icon": "inv_ability_colossuswarrior_demolish.jpg",
+              "cooldown": 45,
+              "duration": 2,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 72,
+          "name": "Fury",
+          "role": "mdps",
+          "spells": [
+            {
+              "id": 1719,
+              "name": "Recklessness",
+              "icon": "warrior_talent_icon_innerrage.jpg",
+              "cooldown": 60,
+              "duration": 10,
+              "color": "",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 184364,
+              "name": "Enraged Regeneration",
+              "icon": "ability_warrior_focusedrage.jpg",
+              "cooldown": 180,
+              "duration": 8,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 385059,
+              "name": "Odyn's Fury",
+              "icon": "inv_sword_1h_artifactvigfus_d_01.jpg",
+              "cooldown": 45,
+              "duration": 4,
+              "color": "#ffbf29",
+              "show": false,
+              "variations": [],
+              "tags": [
+                "dps"
+              ],
+              "event": "cast"
+            }
+          ]
+        },
+        {
+          "id": 73,
+          "name": "Protection",
+          "role": "tank",
+          "spells": [
+            {
+              "id": 385954,
+              "name": "Shield Charge",
+              "icon": "ability_warrior_shieldcharge.jpg",
+              "cooldown": 45,
+              "duration": 0,
+              "color": "#b34747",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            },
+            {
+              "id": 871,
+              "name": "Shield Wall",
+              "icon": "ability_warrior_shieldwall.jpg",
+              "cooldown": 120,
+              "duration": 8,
+              "color": "#039dfc",
+              "show": true,
+              "variations": [],
+              "tags": [
+                "tank"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 1160,
+              "name": "Demoralizing Shout",
+              "icon": "ability_warrior_warcry.jpg",
+              "cooldown": 45,
+              "duration": 8,
+              "color": "#36b336",
+              "show": false,
+              "variations": [],
+              "tags": [
+                "tank"
+              ],
+              "event": "cast"
+            },
+            {
+              "id": 436358,
+              "name": "Demolish",
+              "icon": "inv_ability_colossuswarrior_demolish.jpg",
+              "cooldown": 45,
+              "duration": 2,
+              "color": "",
+              "show": false,
+              "variations": [],
+              "tags": [],
+              "event": "cast"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "racials": [
+    {
+      "id": 65116,
+      "name": "Stoneform",
+      "icon": "spell_shadow_unholystrength.jpg",
+      "cooldown": 120,
+      "duration": 8,
+      "color": "#dba85c",
+      "show": false,
+      "variations": [],
+      "tags": [],
+      "event": "applybuff"
+    },
+    {
+      "id": 273104,
+      "name": "Fireblood",
+      "icon": "ability_racial_fireblood.jpg",
+      "cooldown": 120,
+      "duration": 8,
+      "color": "#e03019",
+      "show": false,
+      "variations": [],
+      "tags": [],
+      "event": "applybuff"
+    },
+    {
+      "id": 20572,
+      "name": "Blood Fury",
+      "icon": "racial_orc_berserkerstrength.jpg",
+      "cooldown": 120,
+      "duration": 15,
+      "color": "#97bf52",
+      "show": false,
+      "variations": [
+        33697,
+        33702
+      ],
+      "tags": [],
+      "event": "cast"
+    },
+    {
+      "id": 26297,
+      "name": "Berserking",
+      "icon": "racial_troll_berserk.jpg",
+      "cooldown": 180,
+      "duration": 12,
+      "color": "#d49e5d",
+      "show": false,
+      "variations": [],
+      "tags": [],
+      "event": "cast"
+    }
+  ],
+  "externals": [
+    {
+      "id": 2825,
+      "name": "Bloodlust",
+      "icon": "spell_nature_bloodlust.jpg",
+      "cooldown": 0,
+      "duration": 40,
+      "color": "#5465ff",
+      "show": false,
+      "variations": [
+        57723,
+        390435,
+        57724,
+        80354,
+        264689
+      ],
+      "tags": [],
+      "event": "applydebuff",
+      "roles": [
+        "tank",
+        "heal",
+        "mdps",
+        "rdps"
+      ]
+    },
+    {
+      "id": 102342,
+      "name": "Ironbark",
+      "icon": "spell_druid_ironbark.jpg",
+      "cooldown": 90,
+      "duration": 12,
+      "color": "#FF7C0A",
+      "show": false,
+      "variations": [],
+      "tags": [],
+      "event": "applybuff",
+      "roles": [
+        "tank",
+        "heal",
+        "mdps",
+        "rdps"
+      ]
+    },
+    {
+      "id": 33206,
+      "name": "Pain Suppression",
+      "icon": "spell_holy_painsupression.jpg",
+      "cooldown": 180,
+      "duration": 8,
+      "color": "#FFFFFF",
+      "show": false,
+      "variations": [],
+      "tags": [],
+      "event": "applybuff",
+      "roles": [
+        "tank",
+        "heal",
+        "mdps",
+        "rdps"
+      ]
+    },
+    {
+      "id": 47788,
+      "name": "Guardian Spirit",
+      "icon": "spell_holy_guardianspirit.jpg",
+      "cooldown": 180,
+      "duration": 0,
+      "color": "#FFFFFF",
+      "show": false,
+      "variations": [],
+      "tags": [],
+      "event": "applybuff",
+      "roles": [
+        "tank",
+        "heal",
+        "mdps",
+        "rdps"
+      ]
+    },
+    {
+      "id": 1022,
+      "name": "Blessing of Protection",
+      "icon": "spell_holy_sealofprotection.jpg",
+      "cooldown": 300,
+      "duration": 10,
+      "color": "#F48CBA",
+      "show": false,
+      "variations": [],
+      "tags": [],
+      "event": "applybuff",
+      "roles": [
+        "tank",
+        "heal",
+        "mdps",
+        "rdps"
+      ]
+    },
+    {
+      "id": 6940,
+      "name": "Blessing of Sacrifice",
+      "icon": "spell_holy_sealofsacrifice.jpg",
+      "cooldown": 120,
+      "duration": 0,
+      "color": "#F48CBA",
+      "show": false,
+      "variations": [],
+      "tags": [],
+      "event": "applybuff",
+      "roles": [
+        "tank",
+        "heal",
+        "mdps",
+        "rdps"
+      ]
+    },
+    {
+      "id": 204018,
+      "name": "Blessing of Spellwarding",
+      "icon": "spell_holy_blessingofprotection.jpg",
+      "cooldown": 300,
+      "duration": 10,
+      "color": "#F48CBA",
+      "show": false,
+      "variations": [],
+      "tags": [],
+      "event": "applybuff",
+      "roles": [
+        "tank",
+        "heal",
+        "mdps",
+        "rdps"
+      ]
+    },
+    {
+      "id": 116849,
+      "name": "Life Cocoon",
+      "icon": "ability_monk_chicocoon.jpg",
+      "cooldown": 120,
+      "duration": 0,
+      "color": "#00FF98",
+      "show": false,
+      "variations": [],
+      "tags": [],
+      "event": "applybuff",
+      "roles": [
+        "tank",
+        "heal",
+        "mdps",
+        "rdps"
+      ]
+    },
+    {
+      "id": 357170,
+      "name": "Time Dilation",
+      "icon": "ability_evoker_timedilation.jpg",
+      "cooldown": 60,
+      "duration": 8,
+      "color": "#33937F",
+      "show": false,
+      "variations": [],
+      "tags": [],
+      "event": "applybuff",
+      "roles": [
+        "tank",
+        "heal",
+        "mdps",
+        "rdps"
+      ]
+    },
+    {
+      "id": 10060,
+      "name": "Power Infusion",
+      "icon": "spell_holy_powerinfusion.jpg",
+      "cooldown": 120,
+      "duration": 20,
+      "color": "#f7c625",
+      "show": false,
+      "variations": [],
+      "tags": [],
+      "event": "applybuff",
+      "roles": [
+        "tank",
+        "heal",
+        "mdps",
+        "rdps"
+      ]
+    },
+    {
+      "id": 388010,
+      "name": "Blessing of Autumn",
+      "icon": "ability_ardenweald_paladin_autumn.jpg",
+      "cooldown": 45,
+      "duration": 30,
+      "color": "#F48CBA",
+      "show": false,
+      "variations": [],
+      "tags": [],
+      "event": "applybuff",
+      "roles": [
+        "tank",
+        "heal",
+        "mdps",
+        "rdps"
+      ]
+    },
+    {
+      "id": 388007,
+      "name": "Blessing of Summer",
+      "icon": "ability_ardenweald_paladin_summer.jpg",
+      "cooldown": 45,
+      "duration": 30,
+      "color": "#F48CBA",
+      "show": false,
+      "variations": [],
+      "tags": [],
+      "event": "applybuff",
+      "roles": [
+        "tank",
+        "heal",
+        "mdps",
+        "rdps"
+      ]
+    },
+    {
+      "id": 29166,
+      "name": "Innervate",
+      "icon": "spell_nature_lightning.jpg",
+      "cooldown": 180,
+      "duration": 8,
+      "color": "#3b97ed",
+      "show": false,
+      "variations": [],
+      "tags": [],
+      "event": "applybuff",
+      "roles": [
+        "heal"
+      ]
+    },
+    {
+      "id": 406789,
+      "name": "Spatial Paradox",
+      "icon": "ability_evoker_stretchtime.jpg",
+      "cooldown": 120,
+      "duration": 10,
+      "color": "#33937F",
+      "show": false,
+      "variations": [],
+      "tags": [],
+      "event": "applybuff",
+      "roles": [
+        "heal"
+      ]
+    }
+  ],
+  "potions": [
+    {
+      "id": 1234768,
+      "name": "Silvermoon Health Potion",
+      "icon": "inv_12_profession_alchemy_lightpotion_orange.jpg",
+      "item": 241305,
+      "cooldown": 300,
+      "duration": 0,
+      "color": "#e35f5f",
+      "variations": [
+        1262857
+      ],
+      "roles": [
+        "tank",
+        "heal",
+        "mdps",
+        "rdps"
+      ]
+    },
+    {
+      "id": 1236648,
+      "name": "Lightfused Mana Potion",
+      "icon": "inv_12_profession_alchemy_lightpotion_blue.jpg",
+      "item": 241300,
+      "cooldown": 300,
+      "duration": 0,
+      "color": "",
+      "variations": [],
+      "roles": [
+        "heal"
+      ]
+    },
+    {
+      "id": 1236616,
+      "name": "Light's Potential",
+      "icon": "inv_12_profession_alchemy_lightpotion_yellow.jpg",
+      "item": 241308,
+      "cooldown": 300,
+      "duration": 30,
+      "color": "hsl(55 100% 55%)",
+      "variations": [],
+      "roles": [
+        "tank",
+        "heal",
+        "mdps",
+        "rdps"
+      ]
+    },
+    {
+      "id": 1236994,
+      "name": "Potion of Recklessness",
+      "icon": "inv_12_profession_alchemy_voidpotion_red.jpg",
+      "item": 241288,
+      "cooldown": 300,
+      "duration": 30,
+      "color": "hsl(300 60% 40%)",
+      "variations": [],
+      "roles": [
+        "tank",
+        "heal",
+        "mdps",
+        "rdps"
+      ]
+    },
+    {
+      "id": 1295132,
+      "name": "Liquid Luster",
+      "icon": "inv_121_professions_alchemy_potion_amani_blue.jpg",
+      "item": 271887,
+      "cooldown": 300,
+      "duration": 30,
+      "color": "hsl(200 80% 55%)",
+      "variations": [],
+      "roles": [
+        "tank",
+        "heal",
+        "mdps",
+        "rdps"
+      ]
+    }
+  ],
+  "foods": [
+    {
+      "id": 1285644,
+      "name": "Hearty Well Fed"
+    },
+    {
+      "id": 1305155,
+      "name": "Hearty Well Fed"
+    },
+    {
+      "id": 1305150,
+      "name": "Hearty Well Fed"
+    },
+    {
+      "id": 1233724,
+      "name": "Hearty Well Fed"
+    },
+    {
+      "id": 1294727,
+      "name": "Well Fed"
+    }
+  ],
+  "flasks": [
+    {
+      "id": 1235111,
+      "name": "Flask of the Shattered Sun",
+      "kind": "flask"
+    },
+    {
+      "id": 1235110,
+      "name": "Flask of the Blood Knights",
+      "kind": "flask"
+    },
+    {
+      "id": 1235108,
+      "name": "Flask of the Magisters",
+      "kind": "flask"
+    },
+    {
+      "id": 1235057,
+      "name": "Flask of Thalassian Resistance",
+      "kind": "flask"
+    },
+    {
+      "id": 1234969,
+      "name": "Ethereal Augmentation",
+      "kind": "rune"
+    },
+    {
+      "id": 1295329,
+      "name": "Tidesworn Augment Rune",
+      "kind": "rune"
+    }
+  ]
+}

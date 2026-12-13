@@ -50,9 +50,9 @@ public sealed class RankingsHandlerTests : IDisposable
         var hardMode = invalid == "hardModeLevel" ? "invalid" : null;
         var buffs = invalid == "externalBuffs" ? "invalid" : null;
 
-        var full = await handlers.Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", edition, Difficulty: difficulty, Metric: metric, ZoneId: zoneId, ClassName: className, SpecName: specName, Page: page, Partition: partition, Bracket: bracket, Size: size, HardModeLevel: hardMode, ExternalBuffs: buffs));
-        var info = await handlers.Info.Handle(new GetSpecRankingInfoRequest("retribution-paladin", "eranog", edition, Difficulty: difficulty, Metric: metric, ZoneId: zoneId, ClassName: className, SpecName: specName, Page: page, Partition: partition, Bracket: bracket, Size: size, HardModeLevel: hardMode, ExternalBuffs: buffs));
-        var dirty = await handlers.Dirty.Handle(new MarkSpecRankingDirtyRequest("retribution-paladin", "eranog", edition, Difficulty: difficulty, Metric: metric, ZoneId: zoneId, ClassName: className, SpecName: specName, Page: page, Partition: partition, Bracket: bracket, Size: size, HardModeLevel: hardMode, ExternalBuffs: buffs));
+        var full = await handlers.Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", edition, Difficulty: difficulty, Metric: metric, ZoneId: zoneId, ClassName: className, SpecName: specName, Page: page, Partition: partition, Bracket: bracket, Size: size, HardModeLevel: hardMode, ExternalBuffs: buffs));
+        var info = await handlers.Info.Handle(new GetSpecRankingInfoRequest("retribution-paladin", "sikran-captain-of-the-sureki", edition, Difficulty: difficulty, Metric: metric, ZoneId: zoneId, ClassName: className, SpecName: specName, Page: page, Partition: partition, Bracket: bracket, Size: size, HardModeLevel: hardMode, ExternalBuffs: buffs));
+        var dirty = await handlers.Dirty.Handle(new MarkSpecRankingDirtyRequest("retribution-paladin", "sikran-captain-of-the-sureki", edition, Difficulty: difficulty, Metric: metric, ZoneId: zoneId, ClassName: className, SpecName: specName, Page: page, Partition: partition, Bracket: bracket, Size: size, HardModeLevel: hardMode, ExternalBuffs: buffs));
 
         var fullError = JsonSerializer.Serialize(HttpResultAssertions.Status(400, full).Value);
         var infoError = JsonSerializer.Serialize(HttpResultAssertions.Status(400, info).Value);
@@ -82,7 +82,7 @@ public sealed class RankingsHandlerTests : IDisposable
     {
         using var handler = new QueueHandler(RankingsPayload());
         var response = await Handlers(fixture.CreateClient(handler), new RecordingTimelineService())
-            .Info.Handle(new GetSpecRankingInfoRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution", HardModeLevel: input));
+            .Info.Handle(new GetSpecRankingInfoRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution", HardModeLevel: input));
         HttpResultAssertions.Status(200, response);
         Assert.Equal(expected, Assert.Single(handler.Requests).GetProperty("variables").GetProperty("hardModeLevel").GetString());
     }
@@ -101,7 +101,7 @@ public sealed class RankingsHandlerTests : IDisposable
     {
         using var handler = new QueueHandler(RankingsPayload());
         var response = await Handlers(fixture.CreateClient(handler), new RecordingTimelineService())
-            .Info.Handle(new GetSpecRankingInfoRequest("retribution-paladin", "eranog", "retail", Metric: "hps", ZoneId: 38, ClassName: "Paladin", SpecName: "Holy", ExternalBuffs: input));
+            .Info.Handle(new GetSpecRankingInfoRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "hps", ZoneId: 38, ClassName: "Paladin", SpecName: "Holy", ExternalBuffs: input));
         HttpResultAssertions.Status(200, response);
         Assert.Equal(expected, Assert.Single(handler.Requests).GetProperty("variables").GetProperty("externalBuffs").GetString());
     }
@@ -113,7 +113,7 @@ public sealed class RankingsHandlerTests : IDisposable
     {
         using var handler = new QueueHandler();
         var response = await Handlers(fixture.CreateClient(handler), new RecordingTimelineService())
-            .Dirty.Handle(new MarkSpecRankingDirtyRequest("retribution-paladin", "eranog", "retail", Metric: " DPS ", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution", Dirty: dirty));
+            .Dirty.Handle(new MarkSpecRankingDirtyRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: " DPS ", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution", Dirty: dirty));
         var json = JsonSerializer.SerializeToElement(HttpResultAssertions.Status(200, response).Value, JsonSerializerOptions.Web);
         Assert.Equal("dps", json.GetProperty("metric").GetString());
         Assert.Equal("mythic", json.GetProperty("difficulty").GetString());
@@ -131,8 +131,8 @@ public sealed class RankingsHandlerTests : IDisposable
             : new JsonException("Invalid response");
         using var handler = new QueueHandler { GraphQlFailure = failure };
         var handlers = Handlers(fixture.CreateClient(handler), new RecordingTimelineService());
-        var full = await handlers.Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
-        var info = await handlers.Info.Handle(new GetSpecRankingInfoRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
+        var full = await handlers.Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
+        var info = await handlers.Info.Handle(new GetSpecRankingInfoRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
         Assert.Equal(status, HttpResultAssertions.Read(full).StatusCode);
         Assert.Equal(status, HttpResultAssertions.Read(info).StatusCode);
         Assert.Equal(2, handler.GraphQlRequests);
@@ -164,13 +164,41 @@ public sealed class RankingsHandlerTests : IDisposable
         });
         using var handler = new QueueHandler(RankingsPayload(entries), enrichment);
         var response = await Handlers(fixture.CreateClient(handler), new RecordingTimelineService())
-            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
+            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
         var report = Assert.Single(Assert.IsType<SpecRankingData>(HttpResultAssertions.Status(200, response).Value).Reports);
         Assert.Equal("Enriched", report.Title);
         Assert.Equal(99, report.Percentile);
         Assert.Equal(99, Assert.Single(report.Fights).Percentile);
         Assert.Equal(2, handler.GraphQlRequests);
         Assert.Equal((7, true, 2000), (report.Players[0].ParseRank, report.Players[0].ParseRankApproximate, report.Players[0].ParseTotal));
+    }
+
+    [Theory]
+    [InlineData(10, true)]
+    [InlineData(5, false)]
+    public async Task MythicPlusRunsCarryTheirKeystoneLevel(int difficultyId, bool mythicPlus)
+    {
+        const string entries = """
+            [{"name":"Player","amount":100,"bracketData":24,"affixes":[9,10],"medal":"gold","score":545.3,"report":{"code":"abc","fightID":7}},
+             {"name":"Other","amount":90,"report":{"code":"def","fightID":2}}]
+            """;
+        var enrichment = JsonSerializer.Serialize(new { data = new { reportData = new { r0 = new { title = "A" }, r1 = new { title = "B" } } } });
+        using var handler = new QueueHandler(RankingsPayload(entries), enrichment, enrichment);
+        var response = await Handlers(fixture.CreateClient(handler), new RecordingTimelineService())
+            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38,
+                ClassName: "Paladin", SpecName: "Retribution", DifficultyId: difficultyId));
+        var reports = Assert.IsType<SpecRankingData>(HttpResultAssertions.Status(200, response).Value).Reports;
+        if (mythicPlus)
+        {
+            var run = reports[0].MythicPlus!;
+            Assert.Equal((24, "gold", 545.3), (run.KeystoneLevel, run.Medal, run.Score));
+            Assert.Equal([9, 10], run.Affixes);
+        }
+        else
+        {
+            Assert.Null(reports[0].MythicPlus);
+        }
+        Assert.Null(reports[1].MythicPlus);
     }
 
     private const string ThreeRankedReports =
@@ -180,7 +208,7 @@ public sealed class RankingsHandlerTests : IDisposable
     {
         var handler = new QueueHandler([RankingsPayload(ThreeRankedReports), .. enrichment]);
         var response = await Handlers(fixture.CreateClient(handler), new RecordingTimelineService())
-            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38,
+            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38,
                 ClassName: "Paladin", SpecName: "Retribution", Offset: offset, Limit: limit));
         return (Assert.IsType<SpecRankingData>(HttpResultAssertions.Status(200, response).Value), handler);
     }
@@ -247,7 +275,7 @@ public sealed class RankingsHandlerTests : IDisposable
     {
         using var handler = new QueueHandler();
         var response = await Handlers(fixture.CreateClient(handler), new RecordingTimelineService())
-            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38,
+            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38,
                 ClassName: "Paladin", SpecName: "Retribution", Offset: offset, Limit: limit));
 
         HttpResultAssertions.Status(400, response);
@@ -267,7 +295,7 @@ public sealed class RankingsHandlerTests : IDisposable
         });
         using var handler = new QueueHandler(RankingsPayload(entries), enrichment);
         var response = await Handlers(fixture.CreateClient(handler), new RecordingTimelineService())
-            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
+            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
         var report = Assert.Single(Assert.IsType<SpecRankingData>(HttpResultAssertions.Status(200, response).Value).Reports);
         Assert.Null(report.Percentile);
         Assert.Null(Assert.Single(report.Fights).Percentile);
@@ -293,7 +321,7 @@ public sealed class RankingsHandlerTests : IDisposable
         });
         using var handler = new QueueHandler(RankingsPayload(entries), enrichment);
         var response = await Handlers(fixture.CreateClient(handler), new RecordingTimelineService())
-            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
+            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
         var player = Assert.Single(Assert.Single(
             Assert.IsType<SpecRankingData>(HttpResultAssertions.Status(200, response).Value).Reports).Players);
         Assert.Equal(faction, player.FactionId);
@@ -321,7 +349,7 @@ public sealed class RankingsHandlerTests : IDisposable
         using var handler = new QueueHandler(RankingsPayload(entries),
             """{"data":{"characterData":{"c0":{"faction":{"id":1},"guilds":[{"name":"Guild"}]}}}}""");
         var response = await Handlers(fixture.CreateClient(handler), new RecordingTimelineService())
-            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
+            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
         var reports = Assert.IsType<SpecRankingData>(HttpResultAssertions.Status(200, response).Value).Reports;
         Assert.Equal(2, reports.Count);
         Assert.All(reports, report =>
@@ -358,7 +386,7 @@ public sealed class RankingsHandlerTests : IDisposable
         });
         using var handler = new QueueHandler(RankingsPayload(entries), enrichment);
         var response = await Handlers(fixture.CreateClient(handler), new RecordingTimelineService())
-            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
+            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
         var player = Assert.Single(Assert.Single(
             Assert.IsType<SpecRankingData>(HttpResultAssertions.Status(200, response).Value).Reports).Players);
         Assert.Equal(displayName, player.ServerName);
@@ -381,7 +409,7 @@ public sealed class RankingsHandlerTests : IDisposable
         var timelines = new RecordingTimelineService();
         var handlers = Handlers(fixture.CreateClient(handler), timelines);
 
-        var response = await handlers.Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "retail", Difficulty: difficulty, Metric: " DPS ", ZoneId: 38, EncounterId: 2898, ClassName: " Paladin ", SpecName: " Retribution ", Page: 2, Partition: 3, Bracket: 4, ServerRegion: " EU ", ServerSlug: " realm ", Filter: " value ", HardModeLevel: "level-2", ExternalBuffs: "without", IncludeOtherPlayers: false));
+        var response = await handlers.Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Difficulty: difficulty, Metric: " DPS ", ZoneId: 38, EncounterId: 2898, ClassName: " Paladin ", SpecName: " Retribution ", Page: 2, Partition: 3, Bracket: 4, ServerRegion: " EU ", ServerSlug: " realm ", Filter: " value ", HardModeLevel: "level-2", ExternalBuffs: "without", IncludeOtherPlayers: false));
 
         var data = Assert.IsType<SpecRankingData>(HttpResultAssertions.Status(200, response).Value);
         Assert.Equal("dps", data.Metric);
@@ -419,7 +447,7 @@ public sealed class RankingsHandlerTests : IDisposable
         using var handler = new QueueHandler(RankingsPayload(error: error), RankingsPayload());
         var handlers = Handlers(fixture.CreateClient(handler), new RecordingTimelineService());
 
-        var response = await handlers.Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38, EncounterId: 2898, ClassName: "Paladin", SpecName: "Retribution", Size: hasSize ? 10 : null));
+        var response = await handlers.Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38, EncounterId: 2898, ClassName: "Paladin", SpecName: "Retribution", Size: hasSize ? 10 : null));
 
         HttpResultAssertions.Status(200, response);
         Assert.Equal(2, handler.GraphQlRequests);
@@ -435,7 +463,7 @@ public sealed class RankingsHandlerTests : IDisposable
     {
         using var handler = new QueueHandler(payload);
         var handlers = Handlers(fixture.CreateClient(handler), new RecordingTimelineService());
-        var response = await handlers.Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
+        var response = await handlers.Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
         var ranking = Assert.IsType<SpecRankingData>(HttpResultAssertions.Status(200, response).Value);
         Assert.Empty(ranking.Reports);
         Assert.Single(handler.Requests);
@@ -495,7 +523,7 @@ public sealed class RankingsHandlerTests : IDisposable
             """;
         using var handler = new QueueHandler(RankingsPayload(entries));
         var response = await Handlers(fixture.CreateClient(handler), new RecordingTimelineService())
-            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "anniversary",
+            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", "anniversary",
                 Metric: "dps", ZoneId: 38, EncounterId: 2898, ClassName: "Paladin", SpecName: "Retribution"));
 
         var report = Assert.Single(Assert.IsType<SpecRankingData>(
@@ -524,7 +552,7 @@ public sealed class RankingsHandlerTests : IDisposable
         };
         var handlers = Handlers(fixture.CreateClient(handler), timelines);
 
-        var response = await handlers.Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38, EncounterId: 2898, ClassName: "Paladin", SpecName: "Retribution"));
+        var response = await handlers.Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38, EncounterId: 2898, ClassName: "Paladin", SpecName: "Retribution"));
 
         var ranking = Assert.IsType<SpecRankingData>(HttpResultAssertions.Status(200, response).Value);
         var report = Assert.Single(ranking.Reports);
@@ -561,7 +589,7 @@ public sealed class RankingsHandlerTests : IDisposable
         using var handler = new QueueHandler(RankingsPayload(entries));
         var timelines = new RecordingTimelineService();
         var handlers = Handlers(fixture.CreateClient(handler), timelines);
-        var response = await handlers.Info.Handle(new GetSpecRankingInfoRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution", DifficultyId: 4));
+        var response = await handlers.Info.Handle(new GetSpecRankingInfoRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution", DifficultyId: 4));
         var ranking = Assert.IsType<SpecRankingData>(HttpResultAssertions.Status(200, response).Value);
         Assert.Empty(ranking.Reports);
         Assert.Equal(0, timelines.PhaseLoads);
@@ -577,7 +605,7 @@ public sealed class RankingsHandlerTests : IDisposable
         using var handler = new QueueHandler(RankingsPayload(entries));
         var timelines = new RecordingTimelineService { CacheFailure = new WarcraftLogsReportPrivateException("private") };
         var handlers = Handlers(fixture.CreateClient(handler), timelines);
-        var response = await handlers.Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
+        var response = await handlers.Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"));
         Assert.Empty(Assert.IsType<SpecRankingData>(HttpResultAssertions.Status(200, response).Value).Reports);
         Assert.Equal(0, timelines.BossLoads);
     }
@@ -762,7 +790,7 @@ public sealed class RankingsHandlerTests : IDisposable
         });
         using var handler = new QueueHandler(RankingsPayload(entries), Payload(20), Payload(1));
         var response = await Handlers(fixture.CreateClient(handler), new RecordingTimelineService())
-            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution", IncludeOtherPlayers: false));
+            .Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution", IncludeOtherPlayers: false));
         var reports = Assert.IsType<SpecRankingData>(HttpResultAssertions.Status(200, response).Value).Reports;
 
         Assert.Equal(21, reports.Count);
@@ -782,8 +810,8 @@ public sealed class RankingsHandlerTests : IDisposable
         cancellation.Cancel();
         var handlers = Handlers(fixture.CreateClient(handler), new RecordingTimelineService());
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => infoOnly
-            ? handlers.Info.Handle(new GetSpecRankingInfoRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"), cancellation.Token)
-            : handlers.Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "eranog", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"), cancellation.Token));
+            ? handlers.Info.Handle(new GetSpecRankingInfoRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"), cancellation.Token)
+            : handlers.Ranking.Handle(new GetSpecRankingRequest("retribution-paladin", "sikran-captain-of-the-sureki", "retail", Metric: "dps", ZoneId: 38, ClassName: "Paladin", SpecName: "Retribution"), cancellation.Token));
         Assert.Empty(handler.Requests);
         Assert.Equal(0, handler.TokenRequests);
     }

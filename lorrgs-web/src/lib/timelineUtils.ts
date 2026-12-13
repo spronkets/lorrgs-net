@@ -5,6 +5,9 @@ import type { TimelineSpell } from './models/TimelineSpell';
 
 export const TIMELINE_ZOOM_LEVELS = [100, 200, 400, 800] as const;
 
+/** Axis label spacings in ms, smallest first: 30 s, then 1, 2, 5, 10 and 15 min. */
+export const AXIS_LABEL_STEPS = [30000, 60000, 120000, 300000, 600000, 900000] as const;
+
 export function timelinePreview(
   rect: Pick<DOMRect, 'left' | 'width' | 'top'>,
   clientX: number,
@@ -61,6 +64,31 @@ export function canLoadTimeline(report: RankingReport): boolean {
 export function timelineTime(milliseconds: number): string {
   const seconds = Math.floor(Math.max(0, milliseconds) / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/** Where times are measured from: the pull, the phase each time falls in, or a mark set on the axis. */
+export type TimeOrigin = { mode: 'pull' | 'phase' | 'mark'; mark: number | null };
+
+/**
+ * A time measured from the origin, for tooltips and the cursor: "P2 +0:15" or "+0:12 from mark". Null when the
+ * origin is the pull (times already are), or there is no phase or mark to measure from.
+ */
+export function originTime(
+  milliseconds: number,
+  origin: TimeOrigin | undefined,
+  phases: { id: number; timestamp: number; isIntermission?: boolean }[]
+): string | null {
+  if (origin?.mode === 'mark' && origin.mark !== null) {
+    const difference = milliseconds - origin.mark;
+    return `${difference < 0 ? '−' : '+'}${timelineTime(Math.abs(difference))} from mark`;
+  }
+  if (origin?.mode !== 'phase' || !phases.length) return null;
+  const phase = [...phases]
+    .sort((a, b) => a.timestamp - b.timestamp)
+    .filter((item) => item.timestamp <= milliseconds)
+    .at(-1);
+  if (!phase) return `P1 +${timelineTime(milliseconds)}`;
+  return `${phase.isIntermission ? 'I' : 'P'}${phase.id} +${timelineTime(milliseconds - phase.timestamp)}`;
 }
 
 export function preciseTimelineTime(milliseconds: number): string {
@@ -132,6 +160,33 @@ export function timelineEventDetails(
     ...(isPowerWindow(spell) ? ['DPS / power window'] : []),
     ...(event.isInferred && event.kind !== 'buff' ? ['inferred'] : [])
   ];
+}
+
+/**
+ * For a cast: the time since the same spell's previous cast and, with a known cooldown, how that compares:
+ * "1:12 since last use · 2:00 cooldown, ready since 0:12" or "… 0:30 before cooldown ended" for a reset.
+ * Milliseconds in, cooldown in seconds.
+ */
+export function castCooldownDetails(
+  timestamp: number,
+  previousTimestamp: number | null,
+  cooldownSeconds: number | null | undefined
+): string[] {
+  const cooldown = cooldownSeconds && cooldownSeconds > 0 ? cooldownSeconds * 1000 : null;
+  if (previousTimestamp == null) {
+    return cooldown ? [`first use · ${timelineTime(cooldown)} cooldown`] : ['first use'];
+  }
+  const since = timestamp - previousTimestamp;
+  const details = [`${preciseTimelineTime(since)} since last use`];
+  if (cooldown) {
+    const slack = since - cooldown;
+    details.push(
+      slack >= 0
+        ? `${timelineTime(cooldown)} cooldown, ready for ${preciseTimelineTime(slack)}`
+        : `${timelineTime(cooldown)} cooldown, used ${preciseTimelineTime(-slack)} early (reset or charge)`
+    );
+  }
+  return details;
 }
 
 export function castIntervals(events: TimelineEvent[], spellId: number) {

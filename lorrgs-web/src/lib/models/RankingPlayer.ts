@@ -24,4 +24,6 @@ export type RankingPlayer = {
   specSlug: string;
   performance: number;
   casts?: RankingCast[];
+  /** Talents as node entry id to rank (Retail and WoW Forever); absent until loaded, empty when the log has none. */
+  talents?: Record<string, number> | null;
 };

@@ -1291,7 +1291,7 @@ public sealed class ReportTimelineServiceTests : IDisposable
     {
         const string metadata = """
             {"data":{"reportData":{"report":{"fights":[{"id":1,"startTime":1000,"endTime":11000,
-            "encounterID":3470,"enemyNPCs":[{"id":10}],"phaseTransitions":[{"id":3,"startTime":7000},
+            "encounterID":3470,"enemyNPCs":[{"id":10}],"phaseTransitions":[{"id":1,"startTime":1000},{"id":3,"startTime":7000},
             {"id":2,"startTime":999},{"id":4,"startTime":11001}]}],"masterData":{"abilities":[],"actors":[]}}}}}
             """;
         var encounterMetadata = metadata.Replace("\"encounterID\":3470",
@@ -1310,7 +1310,7 @@ public sealed class ReportTimelineServiceTests : IDisposable
 
         Assert.NotNull(result);
         Assert.Equal(expectedName, result.Name);
-        Assert.Equal(new TimelinePhase(3, 6000), Assert.Single(result.Phases));
+        Assert.Equal([new TimelinePhase(1, 0), new TimelinePhase(3, 6000)], result.Phases);
         Assert.Equal(new TimelineEvent(2, 4000, null, "cast"), Assert.Single(result.Events));
         Assert.Equal(new TimelineSpell(2, "Spell 2", null), Assert.Single(result.Spells));
     }
@@ -1410,7 +1410,7 @@ public sealed class ReportTimelineServiceTests : IDisposable
         const string response = """
             {"data":{"reportData":{
               "r0":{"fights":[{"id":22,"encounterID":45,"startTime":1000,"endTime":5000,
-                "phaseTransitions":[{"id":2,"startTime":2000}]}]}
+                "phaseTransitions":[{"id":1,"startTime":1000},{"id":2,"startTime":2000}]}]}
               ,"r1":null
             }},
             "errors":[{"message":"This report is private","path":["reportData","r1"]}]}
@@ -1425,7 +1425,7 @@ public sealed class ReportTimelineServiceTests : IDisposable
         Assert.Equal("healthy", report.ReportId);
         var fight = Assert.Single(report.Fights);
         Assert.Equal(45, fight.EncounterId);
-        Assert.Equal(1000, Assert.Single(fight.Phases!).Timestamp);
+        Assert.Equal([0.0, 1000.0], fight.Phases!.Select(phase => phase.Timestamp));
     }
 
     [Fact]
@@ -1446,7 +1446,7 @@ public sealed class ReportTimelineServiceTests : IDisposable
         const string unavailable = """{"errors":[{"message":"You do not have permission to view this report."}],"data":null}""";
         const string healthy = """
             {"data":{"reportData":{"r0":{"fights":[{"id":44,"encounterID":45,
-            "startTime":1000,"endTime":5000,"phaseTransitions":[{"id":2,"startTime":2000}]}]}}}}
+            "startTime":1000,"endTime":5000,"phaseTransitions":[{"id":1,"startTime":1000},{"id":2,"startTime":2000}]}]}}}}
             """;
         using var handler = new QueueHandler(unavailable, unavailable, healthy);
         var service = CreateService(handler);
@@ -1456,7 +1456,7 @@ public sealed class ReportTimelineServiceTests : IDisposable
 
         var report = Assert.Single(reports);
         Assert.Equal("bHealthyPathless", report.ReportId);
-        Assert.Equal(1000, Assert.Single(Assert.Single(report.Fights).Phases!).Timestamp);
+        Assert.Equal([0.0, 1000.0], Assert.Single(report.Fights).Phases!.Select(phase => phase.Timestamp));
         Assert.Equal(3, handler.GraphQlRequests);
     }
 
@@ -1527,7 +1527,7 @@ public sealed class ReportTimelineServiceTests : IDisposable
         const string metadata = """
             {"data":{"reportData":{"report":{"fights":[{"id":30,"name":"Illidan Stormrage",
             "encounterID":50609,"enemyNPCs":[{"id":10}],
-            "startTime":1000,"endTime":11000,"phaseTransitions":[{"id":2,"startTime":7000}]}],
+            "startTime":1000,"endTime":11000,"phaseTransitions":[{"id":1,"startTime":1000},{"id":2,"startTime":7000}]}],
             "masterData":{"abilities":[],"actors":[]}}}}}
             """;
         using var handler = new QueueHandler(metadata,
@@ -1544,7 +1544,7 @@ public sealed class ReportTimelineServiceTests : IDisposable
         Assert.True(fresh.IsComplete);
         Assert.Equal("Illidan Stormrage", fresh.Name);
         Assert.Equal(new double[] { 1000, 3000, 5000, 9000 }, fresh.Events.Select(item => item.Timestamp));
-        Assert.Equal(new TimelinePhase(2, 6000), Assert.Single(fresh.Phases));
+        Assert.Equal([new TimelinePhase(1, 0), new TimelinePhase(2, 6000)], fresh.Phases);
         Assert.NotNull(cached);
         Assert.True(cached.IsComplete);
         Assert.Equal(fresh.Events, cached.Events);

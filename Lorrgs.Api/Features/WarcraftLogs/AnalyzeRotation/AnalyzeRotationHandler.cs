@@ -18,7 +18,8 @@ public sealed class AnalyzeRotationHandler(ILogger<AnalyzeRotationHandler> logge
                 ReportCode = request.ReportCode, FightId = request.FightId, SourceId = request.SourceId,
                 PlayerName = request.PlayerName, ParsePercentile = request.ParsePercentile,
                 ItemLevel = request.ItemLevel, AutoResolveParsePercentile = request.AutoResolveParsePercentile,
-                EventLimit = request.EventLimit
+                EventLimit = request.EventLimit, IncludeBreakdown = request.IncludeBreakdown,
+                Edition = request.Edition
             }, cancellationToken);
             return TypedResults.Ok(new RotationAnalysisResponse
             {
@@ -42,7 +43,8 @@ public sealed class AnalyzeRotationHandler(ILogger<AnalyzeRotationHandler> logge
                 RotationTimeline = result.RotationTimeline,
                 Phases = result.Phases,
                 PhaseSummaries = result.PhaseSummaries,
-                SpellMetadata = result.SpellMetadata
+                SpellMetadata = result.SpellMetadata,
+                Breakdown = result.Breakdown
             });
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

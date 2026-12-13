@@ -1,3 +1,5 @@
+using Lorrgs.WarcraftLogs.Models.Breakdown;
+
 namespace Lorrgs.WarcraftLogs.Models;
 
 /// <summary>Summarizes a player's rotation and observed ability usage.</summary>
@@ -24,4 +26,5 @@ public sealed record RotationAnalysisResult
     public IReadOnlyList<TimelinePhase> Phases { get; init; } = [];
     public IReadOnlyList<RotationPhaseSummary> PhaseSummaries { get; init; } = [];
     public IReadOnlyList<RotationSpellMetadata> SpellMetadata { get; init; } = [];
+    public PlayerBreakdown? Breakdown { get; init; }
 }

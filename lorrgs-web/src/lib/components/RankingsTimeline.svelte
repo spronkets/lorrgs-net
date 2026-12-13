@@ -26,11 +26,14 @@
   import type { RankingReport } from '../models/RankingReport';
   import type { ReportTimeline } from '../models/ReportTimeline';
   import {
+    AXIS_LABEL_STEPS,
     TIMELINE_ZOOM_LEVELS,
     canLoadTimeline,
     fightDuration,
+    originTime,
     timelineKey,
-    timelineTime
+    timelineTime,
+    type TimeOrigin
   } from '../timelineUtils';
   type Props = {
     reports?: { report: RankingReport; rank: number }[];
@@ -38,6 +41,8 @@
     classId?: number;
     bossSlug?: string;
     bossIconName?: string;
+    /** Catalog name, shown until the boss events name the fight. */
+    bossName?: string;
     difficulty?: string;
     specSlug?: string;
     metric?: string;
@@ -50,13 +55,18 @@
     classId = 0,
     bossSlug = '',
     bossIconName,
+    bossName,
     difficulty = 'mythic',
     specSlug = '',
     metric = '',
     compositionMode = false,
     linkedReport = null
   }: Props = $props();
-  const loader = new TimelineLoader(() => edition);
+  // A raid roster loads no player timelines by itself: each row has its own load button.
+  const loader = new TimelineLoader(
+    () => edition,
+    () => !compositionMode
+  );
   let hidden = $state<Set<number>>(new Set());
   let scrollContainer: HTMLDivElement;
   let viewportWidth = $state(0);
@@ -145,13 +155,15 @@
       ? 'Tanks'
       : role === 'heal'
         ? 'Healers'
-        : role === 'mdps' || role === 'rdps'
-          ? 'DPS'
-          : 'Unknown role';
+        : role === 'mdps'
+          ? 'Melee DPS'
+          : role === 'rdps'
+            ? 'Ranged DPS'
+            : 'Unknown role';
   }
   const timelineGroups = $derived(
     compositionMode
-      ? ['Tanks', 'Healers', 'DPS', 'Unknown role']
+      ? ['Tanks', 'Healers', 'Melee DPS', 'Ranged DPS', 'Unknown role']
           .map((name) => ({
             name,
             rows: reports.filter(({ report }) => roleGroup(report) === name)
@@ -159,6 +171,44 @@
           .filter((group) => group.rows.length > 0)
       : [{ name: '', rows: reports }]
   );
+  let timeOrigin = $state<TimeOrigin>({ mode: 'pull', mark: null });
+  let axisElement = $state<HTMLDivElement>();
+  let cursor = $state<{ x: number; top: number; height: number; time: number } | null>(null);
+  const referencePhases = $derived(
+    referenceTimeline?.phases ?? referenceReport?.fights?.[0]?.phases ?? []
+  );
+  const cursorLabel = $derived(
+    cursor
+      ? [timelineTime(cursor.time), originTime(cursor.time, timeOrigin, referencePhases)]
+          .filter(Boolean)
+          .join(' · ')
+      : ''
+  );
+  /** The fight time under a pointer, or null outside the axis. */
+  function axisTime(clientX: number): number | null {
+    const rect = axisElement?.getBoundingClientRect();
+    if (!rect?.width) return null;
+    const share = (clientX - rect.left) / rect.width;
+    return share >= 0 && share <= 1 ? share * axisDuration : null;
+  }
+  function moveCursor(event: PointerEvent) {
+    const time = axisTime(event.clientX);
+    const axisRect = axisElement?.getBoundingClientRect();
+    const scrollRect = scrollContainer?.getBoundingClientRect();
+    cursor =
+      time === null || !axisRect || !scrollRect
+        ? null
+        : {
+            x: event.clientX,
+            top: axisRect.top,
+            height: Math.max(0, scrollRect.bottom - axisRect.top),
+            time
+          };
+  }
+  function setMark(event: MouseEvent) {
+    const time = axisTime(event.clientX);
+    if (time !== null) timeOrigin = { mode: 'mark', mark: Math.round(time) };
+  }
   let zoom = $state<number>(TIMELINE_ZOOM_LEVELS[0]);
   let showIcons = $state(true);
   let showCasts = $state(true);
@@ -266,18 +316,19 @@
   const ticks = $derived(
     Array.from({ length: Math.floor(axisDuration / 30000) + 1 }, (_, i) => i * 30000)
   );
-  const labelStep = $derived(
-    viewportWidth > 0 && viewportWidth <= 600
-      ? Math.max(
-          30000,
-          Math.ceil(
-            viewportDuration /
-              Math.max(1, Math.floor(((viewportWidth - 34) * zoom) / 100 / 60)) /
-              30000
-          ) * 30000
-        )
-      : 30000
+  /** Visible track width in pixels: the viewport minus the identity columns, scaled by zoom. */
+  const trackWidth = $derived(
+    ((viewportWidth -
+      (viewportWidth <= 600 ? 34 : identityWidth + 28 + (compositionMode ? 0 : 32))) *
+      zoom) /
+      100
   );
+  /** Spacing between axis labels: the smallest tidy step that keeps labels at least 60 px apart. */
+  const labelStep = $derived.by(() => {
+    if (viewportWidth <= 0) return 30000;
+    const minimum = viewportDuration / Math.max(1, Math.floor(trackWidth / 60));
+    return AXIS_LABEL_STEPS.find((step) => step >= minimum) ?? AXIS_LABEL_STEPS.at(-1)!;
+  });
   const labelTicks = $derived([
     ...ticks.filter((tick) => tick % labelStep === 0 && tick < axisDuration - labelStep / 2),
     axisDuration
@@ -396,6 +447,33 @@
       {/each}
     </fieldset>
     <label class="zoom">
+      Time from
+      <select
+        value={timeOrigin.mode}
+        onchange={(event) =>
+          (timeOrigin = {
+            ...timeOrigin,
+            mode: event.currentTarget.value as TimeOrigin['mode']
+          })}
+      >
+        <option value="pull">Pull</option>
+        <option value="phase">Phase</option>
+        <option value="mark">Mark (click the time axis)</option>
+      </select>
+    </label>
+    {#if timeOrigin.mark !== null}
+      <button
+        class="button"
+        data-tone="secondary"
+        data-outline="true"
+        data-size="small"
+        type="button"
+        onclick={() => (timeOrigin = { mode: 'pull', mark: null })}
+      >
+        {`Clear mark (${timelineTime(timeOrigin.mark)})`}
+      </button>
+    {/if}
+    <label class="zoom">
       Zoom
       <select bind:value={zoom}>
         {#each TIMELINE_ZOOM_LEVELS as level (level)}
@@ -500,7 +578,13 @@
           class="time-axis-content"
           style={`width: ${Math.max(0, timelineWidth - (viewportWidth <= 600 ? 0 : identityWidth + (compositionMode ? 0 : 32)))}px`}
         >
-          <div class="axis">
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <div
+            class="axis"
+            bind:this={axisElement}
+            onclick={setMark}
+            title="Click to set a mark to measure from"
+          >
             {#each labelTicks as tick (tick)}
               <span
                 class:end-label={tick === axisDuration}
@@ -513,8 +597,19 @@
         </div>
       </div>
     </div>
+    {#if cursor}
+      <div
+        class="time-cursor"
+        style={`left: ${cursor.x}px; top: ${cursor.top}px; height: ${cursor.height}px`}
+        aria-hidden="true"
+      >
+        <span>{cursorLabel}</span>
+      </div>
+    {/if}
     <div
       class="timeline-scroll"
+      onpointermove={moveCursor}
+      onpointerleave={() => (cursor = null)}
       bind:this={scrollContainer}
       bind:clientWidth={viewportWidth}
       onscroll={syncTimelineScroll}
@@ -533,6 +628,7 @@
               {compositionMode}
               {bossSlug}
               {bossIconName}
+              {bossName}
               {zoom}
               bind:magnifier
               report={referenceReport}
@@ -583,6 +679,7 @@
                   : (selected) => (referenceKey = timelineKey(selected))}
                 {rank}
                 {edition}
+                {timeOrigin}
                 timeline={loader.loaded.get(timelineKey(report))}
                 {axisDuration}
                 {ticks}
@@ -682,11 +779,13 @@
     font-size: 0.95rem;
   }
   .workspace {
-    --panel: #f4f6f8;
-    --line: #bdc9d4;
-    --text: #182c40;
-    --muted: #536477;
-    --accent: #a32662;
+    /* The theme sets these (app.css, --timeline-*); rows and panels inside use the short names. */
+    --panel: var(--timeline-panel);
+    --panel-subtle: var(--timeline-panel-subtle);
+    --line: var(--timeline-line);
+    --text: var(--timeline-text);
+    --muted: var(--timeline-muted);
+    --accent: var(--timeline-accent);
     color: var(--text);
     display: flex;
     flex-direction: column;
@@ -743,24 +842,17 @@
     display: inline-block;
     width: 9px;
     height: 9px;
-    border: 1px solid #536477;
+    border: 1px solid var(--timeline-key-border);
     border-radius: 2px;
   }
   .power-key {
-    background: #f4bd50;
+    background: var(--timeline-key-power);
   }
   .ability-key {
-    background: #69bafa;
+    background: var(--timeline-key-ability);
   }
   .received-key {
-    background: #bba0ee;
-  }
-  :global(.theme-dark) .workspace {
-    --panel: #20201e;
-    --line: #454540;
-    --text: #eeeae4;
-    --muted: #b8b6ae;
-    --accent: #f48cba;
+    background: var(--timeline-key-received);
   }
   .timeline-controls {
     display: flex;
@@ -890,5 +982,24 @@
     .timeline-controls select {
       min-height: 44px;
     }
+  }
+  .time-cursor {
+    position: fixed;
+    z-index: 30;
+    width: 0;
+    border-left: 1px solid var(--timeline-cursor);
+    opacity: 0.7;
+    pointer-events: none;
+  }
+
+  .time-cursor span {
+    position: absolute;
+    top: 0;
+    left: 4px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: var(--panel);
+    font: 11px monospace;
+    white-space: nowrap;
   }
 </style>

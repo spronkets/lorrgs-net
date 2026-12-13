@@ -11,6 +11,9 @@ public static class WarcraftLogsFeature
 {
     public static IServiceCollection AddWarcraftLogs(this IServiceCollection services)
     {
+        services.AddHttpClient<IItemSocketService, WowheadItemSocketService>(client => client.Timeout = TimeSpan.FromSeconds(10));
+        services.AddHttpClient<IItemNameService, WowheadItemNameService>(client => client.Timeout = TimeSpan.FromSeconds(10));
+        services.AddHttpClient<ISpellTooltipService, WowheadSpellTooltipService>(client => client.Timeout = TimeSpan.FromSeconds(10));
         services.AddScoped<RotationAnalysisService>();
         services.AddScoped<ReportLookupService>();
         services.AddScoped<GetSeasonsHandler>();

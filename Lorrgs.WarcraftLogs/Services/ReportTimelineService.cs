@@ -1,3 +1,4 @@
+using Lorrgs.WarcraftLogs.GameData;
 using System.Text.Json;
 using Lorrgs.WarcraftLogs.Models;
 using Microsoft.Extensions.Logging;
@@ -14,6 +15,80 @@ public sealed class ReportTimelineService(
     private static readonly string BossEventsQuery = GraphQlResourceLoader.Load("Timeline.BossEvents.graphql");
     private static readonly string PhasesQuery = GraphQlResourceLoader.Load("Timeline.Phases.graphql");
     private static readonly string MasterDataQuery = GraphQlResourceLoader.Load("Timeline.MasterData.graphql");
+
+    private const int TalentReportsPerQuery = 20;
+
+    /// <summary>
+    /// The talents of every ranked player still without them, as lorrgs reads them: the node entry ids and ranks of
+    /// CombatantInfo <c>talentTree</c>. One query per 20 reports, one CombatantInfo event per player (found by name,
+    /// as rankings carry no actor ids). Skipped for editions without talent trees. Talents are optional: a failed
+    /// query leaves them unloaded.
+    /// </summary>
+    public async Task PopulateTalentsAsync(IReadOnlyList<RankingReport> reports, string edition,
+        CancellationToken cancellationToken)
+    {
+        if (!TalentTrees.HasTalents(edition)) return;
+        var wanted = reports
+            .SelectMany(report => report.Players.Where(player => player.Talents is null && !string.IsNullOrWhiteSpace(player.Name))
+                .Select(player => (Report: report, Player: player, Fight: report.Fights.FirstOrDefault())))
+            .Where(item => item.Fight is { FightId: > 0 })
+            .ToArray();
+        foreach (var chunk in wanted.GroupBy(item => item.Report.ReportId, StringComparer.Ordinal).Chunk(TalentReportsPerQuery))
+        {
+            var variables = new Dictionary<string, object>();
+            var definitions = new List<string>();
+            var selections = new List<string>();
+            var players = new Dictionary<string, RankingPlayer>(StringComparer.Ordinal);
+            for (var index = 0; index < chunk.Length; index++)
+            {
+                variables[$"code{index}"] = chunk[index].Key;
+                definitions.Add($"$code{index}: String!");
+                var fields = new List<string>();
+                var members = chunk[index].ToArray();
+                for (var member = 0; member < members.Length; member++)
+                {
+                    var key = $"p{index}_{member}";
+                    variables[$"fight{key}"] = new[] { members[member].Fight!.FightId };
+                    variables[$"filter{key}"] = $"source.name = \"{members[member].Player.Name.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal)}\"";
+                    definitions.Add($"$fight{key}: [Int!], $filter{key}: String!");
+                    fields.Add($"{key}: events(fightIDs: $fight{key}, dataType: CombatantInfo, filterExpression: $filter{key}, limit: 1) {{ data }}");
+                    players[key] = members[member].Player;
+                }
+                selections.Add($"r{index}: report(code: $code{index}) {{ {string.Join(" ", fields)} }}");
+            }
+            var query = $"query RankingTalents({string.Join(", ", definitions)}) {{ reportData {{ {string.Join("\n", selections)} }} }}";
+            JsonElement data;
+            try
+            {
+                data = await client.QueryGraphQLAsync(query, variables, edition, cancellationToken: cancellationToken);
+            }
+            catch (WarcraftLogsGraphQlException ex) when (ex.PartialData is { ValueKind: JsonValueKind.Object } partial)
+            {
+                logger.LogWarning("Some ranking talents could not be loaded");
+                data = partial;
+            }
+            catch (Exception ex) when (ex is WarcraftLogsGraphQlException or HttpRequestException or InvalidDataException)
+            {
+                logger.LogWarning("Ranking talents could not be loaded");
+                continue;
+            }
+            if (!data.TryGetProperty("reportData", out var reportData) || reportData.ValueKind != JsonValueKind.Object) continue;
+            for (var index = 0; index < chunk.Length; index++)
+            {
+                if (!reportData.TryGetProperty($"r{index}", out var report) || report.ValueKind != JsonValueKind.Object) continue;
+                foreach (var (key, player) in players.Where(pair => pair.Key.StartsWith($"p{index}_", StringComparison.Ordinal)))
+                {
+                    if (report.TryGetProperty(key, out var events) && events.ValueKind == JsonValueKind.Object &&
+                        events.TryGetProperty("data", out var rows) && rows.ValueKind == JsonValueKind.Array)
+                        player.Talents = ReadTalents(rows);
+                }
+            }
+        }
+    }
+
+    /// <summary>Entry id to rank from the first CombatantInfo row with a talent tree; empty when there is none.</summary>
+    internal static Dictionary<int, int> ReadTalents(JsonElement rows) =>
+        rows.EnumerateArray().Select(TalentTrees.FromCombatantInfo).FirstOrDefault(talents => talents.Count > 0) ?? [];
 
     public async Task PopulateFightPhasesAsync(IReadOnlyList<RankingReport> reports, string edition,
         CancellationToken cancellationToken)
@@ -138,7 +213,8 @@ public sealed class ReportTimelineService(
             {
                 if (fightData.TryGetProperty("encounterID", out var encounter) && encounter.ValueKind == JsonValueKind.Number)
                     fight.EncounterId = encounter.GetInt32();
-                fight.Phases = ObservedPhases(fightData, Number(fightData, "startTime"), Number(fightData, "endTime"));
+                fight.Phases = TimelineCorrections.ShownPhases(
+                    ObservedPhases(fightData, Number(fightData, "startTime"), Number(fightData, "endTime")));
             }
     }
 
@@ -224,6 +300,7 @@ public sealed class ReportTimelineService(
             encounterId = 3470;
         if (string.Equals(edition, "retail", StringComparison.OrdinalIgnoreCase))
             phases = TimelineCorrections.CorrectPhases(encounterId, phases, events, end - start, pages.Value.Complete);
+        phases = TimelineCorrections.ShownPhases(phases);
         if (!pages.Value.Complete)
             logger.LogWarning("Boss timeline page limit reached");
         return new BossTimeline(reportCode, fightId,
@@ -364,6 +441,7 @@ public sealed class ReportTimelineService(
         var phases = ObservedPhases(timing, start, end);
         if (string.Equals(edition, "retail", StringComparison.OrdinalIgnoreCase))
             phases = TimelineCorrections.CorrectPhases(encounterId, phases, bossEvents, end - start, true);
+        phases = TimelineCorrections.ShownPhases(phases);
         return new BossTimeline(reportCode, checked((int)Number(timing, "id")),
             encounterId == 101194 ? "Zul'jin" : Text(timing, "name") ?? "Boss",
             end - start, true, ObservedSpells(metadata.GetProperty("masterData"), bossEvents), bossEvents, phases);

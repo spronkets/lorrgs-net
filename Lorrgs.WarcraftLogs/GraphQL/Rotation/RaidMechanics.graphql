@@ -1,0 +1,24 @@
+query RaidMechanics(
+  $code: String!
+  $startTime: Float!
+  $endTime: Float!
+  $fightIds: [Int!]
+  $limit: Int!
+  $filter: String!
+) {
+  reportData {
+    report(code: $code) {
+      events(
+        dataType: All
+        fightIDs: $fightIds
+        startTime: $startTime
+        endTime: $endTime
+        limit: $limit
+        filterExpression: $filter
+      ) {
+        data
+        nextPageTimestamp
+      }
+    }
+  }
+}

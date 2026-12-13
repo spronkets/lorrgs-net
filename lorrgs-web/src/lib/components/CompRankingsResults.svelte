@@ -23,6 +23,8 @@
     worldData: WorldDataSnapshot;
     edition: string;
     bossIconName?: string;
+    /** Catalog name, shown until the boss events name the fight. */
+    bossName?: string;
     filters?: CompRankingFilters;
     refresh?: boolean;
     manualMode?: boolean;
@@ -33,6 +35,7 @@
     worldData,
     edition,
     bossIconName,
+    bossName,
     filters = {
       roles: [],
       specs: [],
@@ -458,6 +461,7 @@
                         difficulty={rankings.difficulty}
                         compositionMode
                         {bossIconName}
+                        {bossName}
                       />
                     {/key}
                   </div>
@@ -484,7 +488,7 @@
 
 <style>
   .specs :global(.comp-rankings-results-button) {
-    border-color: var(--class-accent, #7ba4bf);
+    border-color: var(--class-accent, var(--class-accent-default));
   }
 
   .comp-results {

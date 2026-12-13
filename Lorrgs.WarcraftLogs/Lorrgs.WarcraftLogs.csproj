@@ -15,6 +15,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="GraphQL\**\*.graphql" />
+    <EmbeddedResource Include="GameData\*.json" LogicalName="Lorrgs.WarcraftLogs.GameData.%(Filename).json" />
+    <EmbeddedResource Include="GameData\Talents\*.json" LogicalName="Lorrgs.WarcraftLogs.GameData.Talents.%(Filename).json" />
     <InternalsVisibleTo Include="Lorrgs.WarcraftLogs.Tests" />
     <InternalsVisibleTo Include="Lorrgs.Api.Tests" />
   </ItemGroup>

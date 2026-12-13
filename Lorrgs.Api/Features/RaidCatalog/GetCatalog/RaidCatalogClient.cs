@@ -72,7 +72,10 @@ public class RaidCatalogClient(
                     Edition = editionSlug,
                     Phase = raid.Phase,
                     Bosses = MapBosses(raid.Bosses, raid.EncounterIds),
-                    IsAvailable = raid.Phase <= edition.ActivePhase
+                    IsAvailable = raid.Phase <= edition.ActivePhase,
+                    Difficulties = raid.Difficulties.Count > 0
+                        ? raid.Difficulties.Select(difficulty => new RaidDifficulty { Id = difficulty.Id, Name = difficulty.Name }).ToList()
+                        : null
                 });
             }
 

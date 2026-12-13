@@ -28,6 +28,14 @@ query ReportMetadata($code: String!) {
           subType
           type
         }
+        npcs: actors(type: "NPC") {
+          id
+          name
+        }
+        pets: actors(type: "Pet") {
+          id
+          name
+        }
         abilities {
           gameID
           name

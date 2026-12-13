@@ -28,7 +28,7 @@ public sealed class ApiEndpointTests(ApiEndpointFixture fixture) : IClassFixture
     }
 
     [Fact]
-    public async Task RootCompositionDocumentsAll34RoutesExactlyOnce()
+    public async Task RootCompositionDocumentsAll36RoutesExactlyOnce()
     {
         var document = await fixture.Client.GetFromJsonAsync<JsonElement>("/swagger/v1/swagger.json");
         var paths = document.GetProperty("paths");
@@ -43,7 +43,7 @@ public sealed class ApiEndpointTests(ApiEndpointFixture fixture) : IClassFixture
             "GET /api/WorldData/trinkets/{trinketId}", "GET /api/WorldData/specs/{specSlug}/spells",
             "GET /api/WorldData/bosses/{bossSlug}/spells", "GET /api/WorldData/spells",
             "GET /api/WorldData/trinkets", "GET /api/WorldData/seasons",
-            "GET /api/WorldData/seasons/{seasonSlug}",
+            "GET /api/WorldData/seasons/{seasonSlug}", "GET /api/WorldData/game-data", "GET /api/WorldData/talent-tree",
             "GET /api/Rankings/spec/{specSlug}/{bossSlug}",
             "GET /api/Rankings/spec/{specSlug}/{bossSlug}/info",
             "POST /api/Rankings/spec/queue", "POST /api/Rankings/comp/queue",
@@ -62,7 +62,7 @@ public sealed class ApiEndpointTests(ApiEndpointFixture fixture) : IClassFixture
         Assert.Equal(expected.Order(), actual.Order());
         var operationIds = paths.EnumerateObject().SelectMany(path => path.Value.EnumerateObject())
             .Select(operation => operation.Value.GetProperty("operationId").GetString()).ToArray();
-        Assert.Equal(34, operationIds.Distinct().Count());
+        Assert.Equal(36, operationIds.Distinct().Count());
         Assert.DoesNotContain(actual, route => route.Contains("/api/api/", StringComparison.Ordinal));
 
         var ranking = paths.GetProperty("/api/Rankings/spec/{specSlug}/{bossSlug}").GetProperty("get");
@@ -100,8 +100,8 @@ public sealed class ApiEndpointTests(ApiEndpointFixture fixture) : IClassFixture
     [Theory]
     [InlineData("spec", "", "all", 50, false)]
     [InlineData("comp", "", "all", 50, false)]
-    [InlineData("spec", "?bossSlug=eranog&limit=3&clear=true&specSlug=fire-mage&difficulty=heroic&metric=hps", "eranog", 3, true)]
-    [InlineData("comp", "?bossSlug=eranog&limit=3&clear=true", "eranog", 3, true)]
+    [InlineData("spec", "?bossSlug=sikran-captain-of-the-sureki&limit=3&clear=true&specSlug=fire-mage&difficulty=heroic&metric=hps", "sikran-captain-of-the-sureki", 3, true)]
+    [InlineData("comp", "?bossSlug=sikran-captain-of-the-sureki&limit=3&clear=true", "sikran-captain-of-the-sureki", 3, true)]
     public async Task QueueRoutesPreserveDefaultsAndQueryPayload(
         string type, string query, string boss, int limit, bool clear)
     {
@@ -127,7 +127,7 @@ public sealed class ApiEndpointTests(ApiEndpointFixture fixture) : IClassFixture
     public async Task DirtyRouteBindsItsQueryAndPreservesResponse(bool dirty)
     {
         using var request = new HttpRequestMessage(HttpMethod.Patch,
-            "/api/Rankings/spec/dirty?specSlug=fire-mage&bossSlug=eranog&edition=retail" +
+            "/api/Rankings/spec/dirty?specSlug=fire-mage&bossSlug=sikran-captain-of-the-sureki&edition=retail" +
             $"&zoneId=38&className=Mage&specName=Fire&metric=dps&dirty={dirty}");
         using var response = await fixture.Client.SendAsync(request);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -139,8 +139,8 @@ public sealed class ApiEndpointTests(ApiEndpointFixture fixture) : IClassFixture
     }
 
     [Theory]
-    [InlineData("/api/Rankings/spec/fire-mage/eranog")]
-    [InlineData("/api/Rankings/spec/fire-mage/eranog/info")]
+    [InlineData("/api/Rankings/spec/fire-mage/sikran-captain-of-the-sureki")]
+    [InlineData("/api/Rankings/spec/fire-mage/sikran-captain-of-the-sureki/info")]
     public async Task RankingValidationKeepsSharedErrorContract(string url)
     {
         using var response = await fixture.Client.GetAsync(url);
@@ -187,7 +187,7 @@ public sealed class ApiEndpointTests(ApiEndpointFixture fixture) : IClassFixture
         await host.InitializeAsync();
 
         await host.Client.GetFromJsonAsync<JsonElement>(
-            "/api/Rankings/spec/fire-mage/eranog?edition=retail&zoneId=38&encounterId=2898" +
+            "/api/Rankings/spec/fire-mage/sikran-captain-of-the-sureki?edition=retail&zoneId=38&encounterId=2898" +
             "&className=Mage&specName=Fire&metric=dps&includeCombatantInfo=true");
 
         var variables = host.Upstream.Requests[0].GetProperty("variables");
@@ -209,7 +209,7 @@ public sealed class ApiEndpointTests(ApiEndpointFixture fixture) : IClassFixture
         };
         await host.InitializeAsync();
         var data = await host.Client.GetFromJsonAsync<JsonElement>(
-            $"/api/Rankings/spec/fire-mage/eranog{suffix}?edition=retail&zoneId=38&encounterId=2898" +
+            $"/api/Rankings/spec/fire-mage/sikran-captain-of-the-sureki{suffix}?edition=retail&zoneId=38&encounterId=2898" +
             "&className=Mage&specName=Fire&metric=dps&page=2&partition=1&bracket=2&size=20" +
             "&serverRegion=US&serverSlug=area-52&filter=test&hardModeLevel=any&externalBuffs=exclude");
         Assert.Equal("fire-mage", data.GetProperty("specSlug").GetString());
@@ -231,7 +231,7 @@ public sealed class ApiEndpointTests(ApiEndpointFixture fixture) : IClassFixture
     }
 
     [Theory]
-    [InlineData("/api/Rankings/spec/fire-mage/eranog?refresh=invalid")]
+    [InlineData("/api/Rankings/spec/fire-mage/sikran-captain-of-the-sureki?refresh=invalid")]
     [InlineData("/api/rankings/comp/boss?page=invalid")]
     [InlineData("/api/warcraftlogs/reports/ReportA/timeline?fightId=invalid")]
     public async Task MalformedQueryValuesReturnBadRequest(string url)

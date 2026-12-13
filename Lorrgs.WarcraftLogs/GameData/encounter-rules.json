@@ -1,0 +1,381 @@
+{
+  "notes": "Per-encounter damage rules. kind: avoidable (any hit is a mistake), avoidable-unless-role (fine for that role), soak (taking it protects others). Encounter '*' applies to every fight. Matched by encounter and ability name, so every rank and version of an ability counts. Covers Classic, The Burning Crusade, Mists of Pandaria and the Retail raids in the catalog. Abilities were picked from the damage players took in top-ranked kills on Warcraft Logs plus each ability's Wowhead description (Mists, Nerub'ar Palace, Midnight Season 2); fights without rules (dungeons, Forever's custom bosses) show no avoidable or soak marking.",
+  "encounters": [
+    { "encounter": "*", "rules": [
+      { "kind": "avoidable", "ability": "Falling", "tip": "Fall damage: watch knockbacks and ledges." }
+    ] },
+    { "encounter": "Onyxia", "rules": [
+      { "kind": "avoidable", "ability": "Deep Breath", "tip": "Leave the breath's path when Onyxia takes a deep breath in the air phase." },
+      { "kind": "avoidable-unless-role", "ability": "Flame Breath", "role": "tank", "tip": "Stay out of Onyxia's front unless tanking." },
+      { "kind": "avoidable", "ability": "Tail Sweep", "tip": "Stay out of reach of the tail." }
+    ] },
+    { "encounter": "Gruul the Dragonkiller", "rules": [
+      { "kind": "avoidable", "ability": "Cave In", "tip": "Move out of the falling rocks." },
+      { "kind": "soak", "ability": "Hurtful Strike", "tip": "Hurtful Strike hits the second-highest threat in melee: off-tanks soak it." }
+    ] },
+    { "encounter": "Magtheridon", "rules": [
+      { "kind": "avoidable", "ability": "Debris", "tip": "Move out of the falling debris." },
+      { "kind": "avoidable", "ability": "Blast Nova", "tip": "Blast Nova is stopped by clicking the cubes together." }
+    ] },
+    { "encounter": "The Lurker Below", "rules": [
+      { "kind": "avoidable", "ability": "Spout", "tip": "Get in the water or behind a pillar during Spout." }
+    ] },
+    { "encounter": "Void Reaver", "rules": [
+      { "kind": "avoidable", "ability": "Arcane Orb", "tip": "Move away from where an Arcane Orb is headed." }
+    ] },
+    { "encounter": "Kael'thas Sunstrider", "rules": [
+      { "kind": "avoidable", "ability": "Flamestrike", "tip": "Step out of Flamestrike before it lands." },
+      { "kind": "avoidable", "ability": "Flame Strike", "tip": "Step out of Flamestrike before it lands." }
+    ] },
+    { "encounter": "Prince Malchezaar", "rules": [
+      { "kind": "avoidable", "ability": "Hellfire", "tip": "Stay away from the infernals." }
+    ] },
+    { "encounter": "Nightbane", "rules": [
+      { "kind": "avoidable", "ability": "Charred Earth", "tip": "Move off the burning ground." },
+      { "kind": "avoidable-unless-role", "ability": "Smoldering Breath", "role": "tank", "tip": "Stay out of Nightbane's front unless tanking." },
+      { "kind": "avoidable", "ability": "Tail Sweep", "tip": "Stay out of reach of the tail." }
+    ] },
+    { "encounter": "Shade of Aran", "rules": [
+      { "kind": "avoidable", "ability": "Blizzard", "tip": "Keep ahead of the moving Blizzard." },
+      { "kind": "avoidable", "ability": "Flame Wreath", "tip": "Don't move while Flame Wreath is up." }
+    ] },
+    { "encounter": "Supremus", "rules": [
+      { "kind": "avoidable", "ability": "Molten Flame", "tip": "Avoid the Molten Flame trail." },
+      { "kind": "avoidable", "ability": "Volcanic Geyser", "tip": "Avoid the volcanoes." }
+    ] },
+    { "encounter": "Illidan Stormrage", "rules": [
+      { "kind": "avoidable", "ability": "Flame Crash", "tip": "Move out of Flame Crash." },
+      { "kind": "avoidable", "ability": "Eye Blast", "tip": "Avoid the Eye Blast beam." },
+      { "kind": "avoidable", "ability": "Blaze", "tip": "Move off the Blaze fire." }
+    ] },
+    { "encounter": "Archimonde", "rules": [
+      { "kind": "avoidable", "ability": "Doomfire", "tip": "Keep away from Doomfire trails." }
+    ] },
+    { "encounter": "Rage Winterchill", "rules": [
+      { "kind": "avoidable", "ability": "Death & Decay", "tip": "Move out of Death and Decay." },
+      { "kind": "avoidable", "ability": "Death and Decay", "tip": "Move out of Death and Decay." }
+    ] },
+    { "encounter": "Azgalor", "rules": [
+      { "kind": "avoidable", "ability": "Rain of Fire", "tip": "Move out of the Rain of Fire." },
+      { "kind": "avoidable-unless-role", "ability": "War Stomp", "role": "tank", "tip": "Only tanks should stand next to the Lesser Doomguards." }
+    ] },
+    { "encounter": "Leotheras the Blind", "rules": [
+      { "kind": "avoidable", "ability": "Whirlwind", "tip": "Move away from Leotheras while he whirlwinds." }
+    ] },
+    { "encounter": "Lady Vashj", "rules": [
+      { "kind": "avoidable", "ability": "Toxic Spores", "tip": "Move out of the spores the Toxic Sporebats drop." }
+    ] },
+    { "encounter": "Al'ar", "rules": [
+      { "kind": "avoidable", "ability": "Flame Patch", "tip": "Move out of the flame patches." },
+      { "kind": "avoidable", "ability": "Flame Quills", "tip": "Leave the platform when Al'ar flies up for Flame Quills." }
+    ] },
+    { "encounter": "Netherspite", "rules": [
+      { "kind": "avoidable", "ability": "Void Zone", "tip": "Move out of the void zones." }
+    ] },
+    { "encounter": "Jan'alai", "rules": [
+      { "kind": "avoidable", "ability": "Fire Bomb", "tip": "Stay clear of the fire bombs." },
+      { "kind": "avoidable", "ability": "Flame Breath", "tip": "Move out of the line of Flame Breath." }
+    ] },
+    { "encounter": "The Illidari Council", "rules": [
+      { "kind": "avoidable", "ability": "Consecration", "tip": "Move out of Gathios's Consecration." },
+      { "kind": "avoidable", "ability": "Blizzard", "tip": "Move out of Zerevor's Blizzard." },
+      { "kind": "avoidable", "ability": "Flamestrike", "tip": "Move out of Zerevor's Flamestrike." }
+    ] },
+    { "encounter": "Brutallus", "rules": [
+      { "kind": "soak", "ability": "Meteor Slash", "tip": "Meteor Slash is split between everyone in front: the soak groups take it in turn." }
+    ] },
+    { "encounter": "Kil'jaeden", "rules": [
+      { "kind": "avoidable", "ability": "Shadow Spike", "tip": "Move out of the line of Shadow Spikes." },
+      { "kind": "avoidable", "ability": "Armageddon", "tip": "Move away from the Armageddon meteors." }
+    ] },
+    { "encounter": "Heigan the Unclean", "rules": [
+      { "kind": "avoidable", "ability": "Eruption", "tip": "Dance with the safe zone to stay out of the eruptions." }
+    ] },
+    { "encounter": "Sapphiron", "rules": [
+      { "kind": "avoidable", "ability": "Frost Breath", "tip": "Hide behind an ice block from Frost Breath." }
+    ] },
+    { "encounter": "Kel'Thuzad", "rules": [
+      { "kind": "avoidable", "ability": "Shadow Fissure", "tip": "Move off the Shadow Fissure before it erupts." }
+    ] },
+    { "encounter": "The Four Horsemen", "rules": [
+      { "kind": "avoidable", "ability": "Void Zone", "tip": "Move out of Lady Blaumeux's void zones." }
+    ] },
+    { "encounter": "C'Thun", "rules": [
+      { "kind": "avoidable", "ability": "Eye Beam", "tip": "Spread out so Eye Beam doesn't chain." },
+      { "kind": "avoidable", "ability": "Dark Glare", "tip": "Move away from the path of Dark Glare." }
+    ] },
+    { "encounter": "Ouro", "rules": [
+      { "kind": "avoidable-unless-role", "ability": "Sweep", "role": "tank", "tip": "Only tanks should stand in front of Ouro." },
+      { "kind": "avoidable-unless-role", "ability": "Sand Blast", "role": "tank", "tip": "Only tanks should stand in front of Ouro." }
+    ] },
+    { "encounter": "Ebonroc", "rules": [
+      { "kind": "avoidable-unless-role", "ability": "Shadow Flame", "role": "tank", "tip": "Stay out of the drake's front unless tanking." }
+    ] },
+    { "encounter": "Flamegor", "rules": [
+      { "kind": "avoidable-unless-role", "ability": "Shadow Flame", "role": "tank", "tip": "Stay out of the drake's front unless tanking." }
+    ] },
+    { "encounter": "Firemaw", "rules": [
+      { "kind": "avoidable-unless-role", "ability": "Shadow Flame", "role": "tank", "tip": "Stay out of the drake's front unless tanking." }
+    ] },
+    { "encounter": "Nefarian", "rules": [
+      { "kind": "avoidable-unless-role", "ability": "Shadow Flame", "role": "tank", "tip": "Stay out of Nefarian's front unless tanking." }
+    ] },
+    { "encounter": "Baron Geddon", "rules": [
+      { "kind": "avoidable", "ability": "Inferno", "tip": "Move away from Baron Geddon during Inferno." }
+    ] },
+    { "encounter": "The Stone Guard", "rules": [
+      { "kind": "avoidable", "ability": "Amethyst Pool", "tip": "Move out of the amethyst pools." },
+      { "kind": "avoidable", "ability": "Cobalt Mine Blast", "tip": "Avoid the cobalt mines." }
+    ] },
+    { "encounter": "Feng the Accursed", "rules": [
+      { "kind": "avoidable", "ability": "Wildfire", "tip": "Move out of the Wildfire patches." }
+    ] },
+    { "encounter": "The Spirit Kings", "rules": [
+      { "kind": "avoidable", "ability": "Pinned Down", "tip": "Move out of Subetai's arrow volleys." },
+      { "kind": "avoidable-unless-role", "ability": "Annihilate", "role": "tank", "tip": "Stay out of Qiang's front unless tanking." }
+    ] },
+    { "encounter": "Elegon", "rules": [
+      { "kind": "avoidable", "ability": "Total Annihilation", "tip": "Stay away from Celestial Protectors when they die." }
+    ] },
+    { "encounter": "Will of the Emperor", "rules": [
+      { "kind": "avoidable-unless-role", "ability": "Devastating Arc", "role": "tank", "tip": "Stay out of the Rage and Strength adds' arcs unless tanking." },
+      { "kind": "avoidable-unless-role", "ability": "Energizing Smash", "role": "tank", "tip": "Stay away from the Strength add's smash unless tanking." }
+    ] },
+    { "encounter": "Imperial Vizier Zor'lok", "rules": [
+      { "kind": "avoidable", "ability": "Sonic Pulse", "tip": "Dodge the sonic rings." }
+    ] },
+    { "encounter": "Blade Lord Ta'yak", "rules": [
+      { "kind": "avoidable", "ability": "Tempest Slash", "tip": "Dodge the tornadoes." }
+    ] },
+    { "encounter": "Garalon", "rules": [
+      { "kind": "avoidable", "ability": "Pheromone Trail", "tip": "Stay out of the pheromone trail unless you carry Pheromones." },
+      { "kind": "avoidable-unless-role", "ability": "Furious Swipe", "role": "tank", "tip": "Only tanks should stand in front of Garalon." }
+    ] },
+    { "encounter": "Wind Lord Mel'jarak", "rules": [
+      { "kind": "avoidable", "ability": "Wind Bomb", "tip": "Avoid the Wind Bombs." }
+    ] },
+    { "encounter": "Amber-Shaper Un'sok", "rules": [
+      { "kind": "avoidable", "ability": "Burning Amber", "tip": "Stay out of the Burning Amber pools." },
+      { "kind": "avoidable", "ability": "Amber Scalpel", "tip": "Stay out of the Amber Scalpel beam." }
+    ] },
+    { "encounter": "Protectors of the Endless", "rules": [
+      { "kind": "avoidable-unless-role", "ability": "Defiled Ground", "role": "tank", "tip": "Move out of Defiled Ground unless tanking." }
+    ] },
+    { "encounter": "Tsulong", "rules": [
+      { "kind": "avoidable-unless-role", "ability": "Shadow Breath", "role": "tank", "tip": "Stay out of Tsulong's front unless tanking." }
+    ] },
+    { "encounter": "Sha of Fear", "rules": [
+      { "kind": "avoidable", "ability": "Dread Spray", "tip": "Move out of the Dread Spray cone." },
+      { "kind": "avoidable", "ability": "Breath of Fear", "tip": "Stay in the Wall of Light during Breath of Fear." }
+    ] },
+    { "encounter": "Jin'rokh the Breaker", "rules": [
+      { "kind": "avoidable", "ability": "Implosion", "tip": "Keep Focused Lightning out of the Lightning Fissures." }
+    ] },
+    { "encounter": "Horridon", "rules": [
+      { "kind": "avoidable", "ability": "Sand Trap", "tip": "Move out of the Sand Traps." },
+      { "kind": "avoidable", "ability": "Living Poison", "tip": "Move out of the Living Poison pools." },
+      { "kind": "avoidable-unless-role", "ability": "Double Swipe", "role": "tank", "tip": "Only tanks should stand in front of or behind Horridon." }
+    ] },
+    { "encounter": "Council of Elders", "rules": [
+      { "kind": "avoidable", "ability": "Quicksand", "tip": "Move out of the Quicksand." }
+    ] },
+    { "encounter": "Tortos", "rules": [
+      { "kind": "avoidable", "ability": "Rockfall", "tip": "Move out of the falling rocks." }
+    ] },
+    { "encounter": "Megaera", "rules": [
+      { "kind": "avoidable", "ability": "Cinders", "tip": "Move out of the Cinders patches." },
+      { "kind": "avoidable", "ability": "Torrent of Ice", "tip": "Run away from Torrent of Ice and its trail." }
+    ] },
+    { "encounter": "Ji-Kun", "rules": [
+      { "kind": "avoidable", "ability": "Feed Pool", "tip": "Move out of the feed pools." },
+      { "kind": "avoidable", "ability": "Caw", "tip": "Avoid the Caw impact zones." }
+    ] },
+    { "encounter": "Durumu the Forgotten", "rules": [
+      { "kind": "avoidable", "ability": "Eye Sore", "tip": "Move out of Eye Sore." },
+      { "kind": "avoidable", "ability": "Lingering Gaze", "tip": "Move out of Lingering Gaze circles." },
+      { "kind": "avoidable", "ability": "Disintegration Beam", "tip": "Stay ahead of Disintegration Beam." }
+    ] },
+    { "encounter": "Dark Animus", "rules": [
+      { "kind": "avoidable", "ability": "Anima Ring", "tip": "Avoid the Anima Ring orbs." }
+    ] },
+    { "encounter": "Iron Qon", "rules": [
+      { "kind": "avoidable", "ability": "Burning Cinders", "tip": "Move out of the Burning Cinders." },
+      { "kind": "avoidable", "ability": "Frozen Blood", "tip": "Move out of the Frozen Blood." }
+    ] },
+    { "encounter": "Twin Empyreans", "rules": [
+      { "kind": "avoidable", "ability": "Flames of Passion", "tip": "Move out of Lu'lin's Flames of Passion trail." },
+      { "kind": "avoidable", "ability": "Crashing Star", "tip": "Dodge the Crashing Stars." }
+    ] },
+    { "encounter": "Lei Shen", "rules": [
+      { "kind": "avoidable", "ability": "Crashing Thunder", "tip": "Move out of the Crashing Thunder pools." },
+      { "kind": "avoidable", "ability": "Overloaded Circuits", "tip": "Stay off overloaded conduits." }
+    ] },
+    { "encounter": "Immerseus", "rules": [
+      { "kind": "avoidable", "ability": "Sha Pool", "tip": "Move out of the Sha Pools." },
+      { "kind": "avoidable", "ability": "Swirl", "tip": "Dodge the Swirl." }
+    ] },
+    { "encounter": "Fallen Protectors", "rules": [
+      { "kind": "avoidable-unless-role", "ability": "Defiled Ground", "role": "tank", "tip": "Move out of Defiled Ground unless tanking." },
+      { "kind": "avoidable", "ability": "Noxious Poison", "tip": "Move out of the Noxious Poison." }
+    ] },
+    { "encounter": "Norushen", "rules": [
+      { "kind": "avoidable", "ability": "Blind Hatred", "tip": "Stay out of the Blind Hatred beam." }
+    ] },
+    { "encounter": "Sha of Pride", "rules": [
+      { "kind": "avoidable", "ability": "Collapsing Rift", "tip": "Stay away from Rifts of Corruption as they collapse." },
+      { "kind": "avoidable", "ability": "Bursting Pride", "tip": "Move out of Bursting Pride." }
+    ] },
+    { "encounter": "Galakras", "rules": [
+      { "kind": "avoidable", "ability": "Flame Arrows", "tip": "Move out of the Flame Arrows." }
+    ] },
+    { "encounter": "Iron Juggernaut", "rules": [
+      { "kind": "avoidable", "ability": "Borer Drill", "tip": "Move out of the Borer Drills." },
+      { "kind": "avoidable-unless-role", "ability": "Flame Vents", "role": "tank", "tip": "Stay out of the Juggernaut's front unless tanking." }
+    ] },
+    { "encounter": "Kor'kron Dark Shaman", "rules": [
+      { "kind": "avoidable", "ability": "Toxic Tornado", "tip": "Dodge the Toxic Tornadoes." },
+      { "kind": "avoidable", "ability": "Foulness", "tip": "Move out of Foulness." },
+      { "kind": "soak", "ability": "Falling Ash", "tip": "Falling Ash splits its damage between the players under it: soak it." }
+    ] },
+    { "encounter": "General Nazgrim", "rules": [
+      { "kind": "avoidable", "ability": "Ravager", "tip": "Move out of the Ravager." },
+      { "kind": "avoidable", "ability": "Heroic Shockwave", "tip": "Move away from where Nazgrim leaps." }
+    ] },
+    { "encounter": "Malkorok", "rules": [
+      { "kind": "avoidable", "ability": "Breath of Y'Shaarj", "tip": "Stay out of Breath of Y'Shaarj." }
+    ] },
+    { "encounter": "Spoils of Pandaria", "rules": [
+      { "kind": "avoidable", "ability": "Path of Blossoms", "tip": "Move out of the Path of Blossoms." }
+    ] },
+    { "encounter": "Siegecrafter Blackfuse", "rules": [
+      { "kind": "avoidable", "ability": "Superheated", "tip": "Move out of the superheated ground." }
+    ] },
+    { "encounter": "Paragons of the Klaxxi", "rules": [
+      { "kind": "avoidable", "ability": "Caustic Amber", "tip": "Move out of the Caustic Amber." },
+      { "kind": "avoidable", "ability": "Whirling", "tip": "Avoid the whirling Paragon." }
+    ] },
+    { "encounter": "Garrosh Hellscream", "rules": [
+      { "kind": "avoidable", "ability": "Desecrated", "tip": "Move out of the Desecrated ground." },
+      { "kind": "avoidable", "ability": "Exploding Iron Star", "tip": "Get clear of the Iron Stars before they explode." }
+    ] },
+    { "encounter": "Ulgrax the Devourer", "rules": [
+      { "kind": "avoidable", "ability": "Stalker's Webbing", "tip": "Move away from where the webs land." }
+    ] },
+    { "encounter": "The Bloodbound Horror", "rules": [
+      { "kind": "avoidable", "ability": "Black Blood", "tip": "Stay out of the river of Black Blood." }
+    ] },
+    { "encounter": "Sikran, Captain of the Sureki", "rules": [
+      { "kind": "avoidable", "ability": "Rain of Arrows", "tip": "Dodge the falling arrows." },
+      { "kind": "avoidable", "ability": "Decimate", "tip": "Don't stand between Sikran and Decimate's targets." }
+    ] },
+    { "encounter": "Rasha'nan", "rules": [
+      { "kind": "avoidable", "ability": "Acid Pools", "tip": "Move out of the acid pools." },
+      { "kind": "avoidable", "ability": "Sticky Webs", "tip": "Avoid the Sticky Webs." }
+    ] },
+    { "encounter": "Nexus-Princess Ky'veza", "rules": [
+      { "kind": "avoidable", "ability": "Dark Viscera", "tip": "Dodge the Dark Viscera eruptions." },
+      { "kind": "avoidable", "ability": "Nexus Daggers", "tip": "Dodge the daggers." },
+      { "kind": "avoidable", "ability": "Regicide", "tip": "Stay out of the phantoms' paths." }
+    ] },
+    { "encounter": "The Silken Court", "rules": [
+      { "kind": "avoidable", "ability": "Entropic Desolation", "tip": "Get out of range of Entropic Desolation." }
+    ] },
+    { "encounter": "Queen Ansurek", "rules": [
+      { "kind": "avoidable", "ability": "Acid", "tip": "Move out of the Acid pools." },
+      { "kind": "avoidable", "ability": "Toxic Waves", "tip": "Dodge the Toxic Waves." },
+      { "kind": "avoidable", "ability": "Paralyzing Waves", "tip": "Dodge the Paralyzing Waves." },
+      { "kind": "avoidable", "ability": "Gloom Orbs", "tip": "Dodge the Gloom Orbs." },
+      { "kind": "avoidable", "ability": "Grasping Silk", "tip": "Move out of the Grasping Silk." }
+    ] },
+    { "encounter": "Nek'zali the Soulcoiler", "rules": [
+      { "kind": "avoidable", "ability": "Soulcoil Well", "tip": "Stay out of the Soulcoil Well." },
+      { "kind": "avoidable", "ability": "Anguished Echoes", "tip": "Move away from where the spirits land." },
+      { "kind": "soak", "ability": "Hungering Pyre", "tip": "Hungering Pyre splits its damage between nearby players: soak it." }
+    ] },
+    { "encounter": "Entombed Sentinels", "rules": [
+      { "kind": "avoidable", "ability": "Living Venom", "tip": "Stay out of the venom's path back to the golem." },
+      { "kind": "avoidable", "ability": "Blood Venom", "tip": "Move out of the Blood Venom pools." },
+      { "kind": "soak", "ability": "Unstable Miasma", "tip": "Unstable Miasma splits its damage between nearby players: soak it." }
+    ] },
+    { "encounter": "Vashnik the Malignant", "rules": [
+      { "kind": "avoidable", "ability": "Plague Wave", "tip": "Dodge the Plague Waves." }
+    ] },
+    { "encounter": "The Lost Explorers", "rules": [
+      { "kind": "avoidable", "ability": "Throw Junk", "tip": "Move away from where the crates land." },
+      { "kind": "avoidable", "ability": "Aftershock", "tip": "Stay off the quaking ground." },
+      { "kind": "avoidable", "ability": "Evil Eyes", "tip": "Dodge the spirit flames." }
+    ] },
+    { "encounter": "Sszorak", "rules": [
+      { "kind": "avoidable", "ability": "Tempest", "tip": "Dodge the poison vortices." },
+      { "kind": "avoidable-unless-role", "ability": "Ravage", "role": "tank", "tip": "Stay out of Sszorak's front unless tanking." }
+    ] },
+    { "encounter": "The Twin Fangs", "rules": [
+      { "kind": "avoidable", "ability": "Corrosive Spit", "tip": "Stay out of the spawn's spit line." },
+      { "kind": "avoidable-unless-role", "ability": "Caustic Deluge", "role": "tank", "tip": "Stay away from Vexhul's target unless tanking." },
+      { "kind": "soak", "ability": "Ravenous Feast", "tip": "Ravenous Feast splits its damage between nearby players: soak it." }
+    ] },
+    { "encounter": "Ula'tek", "rules": [
+      { "kind": "avoidable", "ability": "Malignant Shell", "tip": "Don't touch the eggs." },
+      { "kind": "avoidable", "ability": "Caustic Waves", "tip": "Dodge the venom waves." }
+    ] },
+    { "encounter": "Nymrissa Wavecaller", "rules": [
+      { "kind": "avoidable", "ability": "Lingering Frost", "tip": "Move out of Lingering Frost." },
+      { "kind": "avoidable", "ability": "Swirling Whirlpools", "tip": "Stay out of the whirlpools' path." },
+      { "kind": "avoidable", "ability": "Frost Orb", "tip": "Avoid touching Frost Orbs." }
+    ] },
+    { "encounter": "Kith'ix", "rules": [
+      { "kind": "avoidable", "ability": "Twisted Appendage", "tip": "Stay away from the tentacles." },
+      { "kind": "avoidable", "ability": "Suffocation", "tip": "Stay out of the storm of darkness." }
+    ] },
+    { "encounter": "Eranog", "rules": [
+      { "kind": "avoidable", "ability": "Molten Cleave", "tip": "Dodge Molten Cleave." }
+    ] },
+    { "encounter": "Terros", "rules": [
+      { "kind": "soak", "ability": "Rock Blast", "tip": "Rock Blast splits its damage between the players in the circle: soak it." },
+      { "kind": "avoidable", "ability": "Resonating Annihilation", "tip": "Stay out of the side of the room Terros annihilates." }
+    ] },
+    { "encounter": "The Primal Council", "rules": [
+      { "kind": "avoidable", "ability": "Earthen Pillar", "tip": "Dodge the Earthen Pillars." }
+    ] },
+    { "encounter": "Dathea, Ascended", "rules": [
+      { "kind": "avoidable", "ability": "Crosswinds", "tip": "Dodge the tornadoes." }
+    ] },
+    { "encounter": "Kurog Grimtotem", "rules": [
+      { "kind": "avoidable", "ability": "Searing Carnage", "tip": "Dance out of Searing Carnage." },
+      { "kind": "avoidable", "ability": "Frigid Torrent", "tip": "Dodge the Frigid Torrent orbs." }
+    ] },
+    { "encounter": "Broodkeeper Diurna", "rules": [
+      { "kind": "avoidable", "ability": "Greatstaff's Wrath", "tip": "Stay out of the Greatstaff's beam." },
+      { "kind": "avoidable", "ability": "Wildfire", "tip": "Move out of the Wildfire." }
+    ] },
+    { "encounter": "Raszageth the Storm-Eater", "rules": [
+      { "kind": "avoidable", "ability": "Lightning Breath", "tip": "Get out of the Lightning Breath." }
+    ] },
+    { "encounter": "Kazzara, the Hellforged", "rules": [
+      { "kind": "avoidable", "ability": "Ray of Anguish", "tip": "Stay out of the Rays of Anguish." }
+    ] },
+    { "encounter": "The Amalgamation Chamber", "rules": [
+      { "kind": "soak", "ability": "Fiery Meteor", "tip": "Fiery Meteor splits its damage between the players it lands on: soak it." }
+    ] },
+    { "encounter": "The Forgotten Experiments", "rules": [
+      { "kind": "avoidable", "ability": "Deep Breath", "tip": "Stay out of Rionthus's Deep Breath." }
+    ] },
+    { "encounter": "Rashok, the Elder", "rules": [
+      { "kind": "avoidable", "ability": "Shadowlava Blast", "tip": "Dodge the Shadowlava Blast." },
+      { "kind": "soak", "ability": "Charged Smash", "tip": "Charged Smash splits its damage between the players in it: soak it." }
+    ] },
+    { "encounter": "The Vigilant Steward, Zskarn", "rules": [
+      { "kind": "avoidable", "ability": "Tactical Destruction", "tip": "Dodge the dragonfire golems' breath." },
+      { "kind": "soak", "ability": "Shrapnel Bomb", "tip": "Shrapnel Bombs must be soaked." }
+    ] },
+    { "encounter": "Magmorax", "rules": [
+      { "kind": "avoidable", "ability": "Magma Puddle", "tip": "Move out of the Magma Puddles." }
+    ] },
+    { "encounter": "Echo of Neltharion", "rules": [
+      { "kind": "avoidable", "ability": "Rushing Darkness", "tip": "Dodge Rushing Darkness." }
+    ] },
+    { "encounter": "Scalecommander Sarkareth", "rules": [
+      { "kind": "avoidable", "ability": "Searing Breath", "tip": "Get out of the Searing Breath." }
+    ] }
+  ]
+}

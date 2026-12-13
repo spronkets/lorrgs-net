@@ -18,16 +18,23 @@ const options = [
     specSlug: 'restoration'
   },
   {
+    slug: 'arms-warrior',
+    fullName: 'Arms Warrior',
+    roleName: 'Melee',
+    classSlug: 'warrior',
+    specSlug: 'arms'
+  },
+  {
     slug: 'affliction-warlock',
     fullName: 'Affliction Warlock',
-    roleName: 'DPS',
+    roleName: 'Ranged',
     classSlug: 'warlock',
     specSlug: 'affliction'
   },
   {
     slug: 'arcane-mage',
     fullName: 'Arcane Mage',
-    roleName: 'DPS',
+    roleName: 'Ranged',
     classSlug: 'mage',
     specSlug: 'arcane'
   }
@@ -40,12 +47,12 @@ describe('SpecSelector', () => {
     expect(screen.getByText('— choose a specialization —')).toBeInTheDocument();
   });
 
-  it('groups roles in Damage, Healers, Tanks order and sorts specs by name within each role', () => {
+  it('groups roles in Melee DPS, Ranged DPS, Healers, Tanks order and sorts specs by name within each role', () => {
     render(SpecSelector, { options });
     const groups = screen
       .getAllByRole('heading', { level: 4 })
       .map((heading) => heading.textContent);
-    expect(groups).toEqual(['Damage', 'Healers', 'Tanks']);
+    expect(groups).toEqual(['Melee DPS', 'Ranged DPS', 'Healers', 'Tanks']);
 
     const dpsButtons = screen
       .getAllByRole('button')

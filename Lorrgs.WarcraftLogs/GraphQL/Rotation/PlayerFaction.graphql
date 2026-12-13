@@ -1,0 +1,18 @@
+query PlayerFaction($code: String!) {
+  reportData {
+    report(code: $code) {
+      guild {
+        faction { name }
+        server {
+          region { slug }
+        }
+      }
+      masterData {
+        actors(type: "Player") {
+          id
+          server
+        }
+      }
+    }
+  }
+}

@@ -66,6 +66,7 @@ public sealed class RankingsDataService(
         CancellationToken cancellationToken = default)
     {
         await timelines.PopulateFightPhasesAsync(ranking.Reports, edition, cancellationToken);
+        await timelines.PopulateTalentsAsync(ranking.Reports, edition, cancellationToken);
         var bossIcon = _worldDataService.GetBoss(ranking.BossSlug)?.Icon;
         ranking.BossIconUrl = !string.IsNullOrWhiteSpace(bossIcon)
             ? $"https://wow.zamimg.com/images/wow/icons/medium/{bossIcon}"
@@ -288,6 +289,9 @@ public sealed class RankingsDataService(
                     Percentile = rankingElem.Percentile,
                     Duration = rankingElem.Duration,
                     StartTime = UnixTimeStampToDateTime(rankingElem.StartTime),
+                    MythicPlus = difficultyValue == MythicPlusDifficulty && rankingElem.BracketData is > 0
+                        ? new MythicPlusRun(rankingElem.BracketData.Value, rankingElem.Affixes ?? [], rankingElem.Medal, rankingElem.Score)
+                        : null,
                     Fights =
                     [
                         new RankingFight
@@ -1159,6 +1163,9 @@ public sealed class RankingsDataService(
             ? DateTimeOffset.FromUnixTimeMilliseconds(unixTimeStamp).UtcDateTime
             : DateTimeOffset.FromUnixTimeSeconds(unixTimeStamp).UtcDateTime;
     }
+
+    /// <summary>Warcraft Logs' difficulty for Mythic+ dungeon runs.</summary>
+    public const int MythicPlusDifficulty = 10;
 
     private static string? NormalizeDifficulty(string difficulty)
     {

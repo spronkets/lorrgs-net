@@ -8,23 +8,19 @@ const bosses = [
 ];
 
 describe('BossSelector', () => {
-  it('uses the generic boss icon for missing portraits in the selected value and open list', async () => {
+  it('draws a skull for missing portraits in the selected value and open list', async () => {
     render(BossSelector, {
       bosses: [{ slug: 'unknown', name: 'Unknown boss' }, bosses[1]],
       value: 'unknown'
     });
     const trigger = screen.getByRole('button', { name: 'Boss' });
     expect(trigger.querySelector('.boss-portrait')).toHaveStyle({ width: '30px', height: '30px' });
-    expect(trigger.querySelector('img')).toHaveAttribute(
-      'src',
-      'https://wow.zamimg.com/images/icons/boss.gif'
-    );
+    expect(trigger.querySelector('img')).toBeNull();
+    expect(trigger.querySelector('.boss-fallback-icon svg')).not.toBeNull();
     await fireEvent.click(trigger);
     const options = screen.getAllByRole('option');
-    expect(options[0].querySelector('img')).toHaveAttribute(
-      'src',
-      'https://wow.zamimg.com/images/icons/boss.gif'
-    );
+    expect(options[0].querySelector('img')).toBeNull();
+    expect(options[0].querySelector('.boss-fallback-icon svg')).not.toBeNull();
     expect(options[1].querySelector('img')).toHaveAttribute(
       'src',
       'https://wow.zamimg.com/images/wow/icons/medium/supremus.jpg'

@@ -27,11 +27,18 @@ $colors: (
     }
   }
 
+  // Class-coloured names keep their class hue; the theme (app.css, --class-name-*) darkens them on light surfaces.
   :global(:where(.class-name)) {
     display: inline-flex;
     align-items: center;
     gap: 3px;
     color: var(--class-accent, inherit);
+    @include text-color(
+      var(--class-accent),
+      var(--class-name-share),
+      var(--class-name-shade),
+      var(--class-name-ceiling)
+    );
   }
 
   :global(.class-name > svg),
@@ -62,10 +69,11 @@ $colors: (
   --class-text-ceiling: 1;
 }
 
-@mixin text-color($accent: var(--class-accent)) {
-  color: oklch(
-    from
-      color-mix(in srgb, #{$accent} var(--class-text-share, 55%), var(--class-text-shade, #172433))
-      min(l, var(--class-text-ceiling, 0.49)) c h
-  );
+@mixin text-color(
+  $accent: var(--class-accent),
+  $share: var(--class-text-share, 55%),
+  $shade: var(--class-text-shade, #172433),
+  $ceiling: var(--class-text-ceiling, 0.49)
+) {
+  color: oklch(from color-mix(in srgb, #{$accent} #{$share}, #{$shade}) min(l, #{$ceiling}) c h);
 }

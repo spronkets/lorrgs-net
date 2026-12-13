@@ -6,6 +6,23 @@ namespace Lorrgs.WarcraftLogs.Tests;
 public sealed class TimelineCorrectionsTests
 {
     private static TimelineEvent Cast(int id, double time) => new(id, time, null, "cast");
+
+    [Fact]
+    public void SinglePhaseFightsShowNoPhases()
+    {
+        Assert.Empty(TimelineCorrections.ShownPhases([]));
+        Assert.Empty(TimelineCorrections.ShownPhases([new(1, 0)]));
+        Assert.Empty(TimelineCorrections.ShownPhases([new(1, 0), new(1, 40_000)]));
+        Assert.Empty(TimelineCorrections.ShownPhases([new(2, 30_000)]));
+    }
+
+    [Fact]
+    public void PhasesInTheFirstSecondAreNoiseButThePullsPhaseStays()
+    {
+        Assert.Equal([new TimelinePhase(1, 0), new TimelinePhase(2, 30_000)],
+            TimelineCorrections.ShownPhases([new(1, 0), new(3, 400), new(2, 30_000)]));
+        Assert.Empty(TimelineCorrections.ShownPhases([new(1, 0), new(2, 999)]));
+    }
     private static IReadOnlyList<TimelineEvent> Correct(int spec, params TimelineEvent[] events) =>
         TimelineCorrections.CorrectEvents(events, spec, "retail", true);
 

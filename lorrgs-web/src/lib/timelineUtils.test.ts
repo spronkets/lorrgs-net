@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ReportTimeline } from './models/ReportTimeline';
 import {
   castIntervals,
+  originTime,
   isPowerWindow,
   spellAppearance,
   spellIconUrl,
@@ -10,7 +11,8 @@ import {
   preciseTimelineTime,
   timelineEventDetail,
   resourceEventColor,
-  visibleTimelineEvents
+  visibleTimelineEvents,
+  castCooldownDetails
 } from './timelineUtils';
 
 const timeline: ReportTimeline = {
@@ -289,5 +291,44 @@ describe('aligned timeline utilities', () => {
     );
     expect(spellIconUrl('javascript:alert(1)')).toBeNull();
     expect(spellIconUrl(null)).toBeNull();
+  });
+});
+
+describe('cast cooldown details', () => {
+  it('describes the first use, ready time and early uses', () => {
+    expect(castCooldownDetails(5000, null, 120)).toEqual(['first use · 2:00 cooldown']);
+    expect(castCooldownDetails(5000, null, null)).toEqual(['first use']);
+    expect(castCooldownDetails(135000, 5000, 120)).toEqual([
+      '2:10 since last use',
+      '2:00 cooldown, ready for 0:10'
+    ]);
+    expect(castCooldownDetails(65500, 5000, 120)).toEqual([
+      '1:00.5 since last use',
+      '2:00 cooldown, used 0:59.5 early (reset or charge)'
+    ]);
+    expect(castCooldownDetails(20000, 5000, 0)).toEqual(['0:15 since last use']);
+  });
+});
+
+describe('originTime', () => {
+  const phases = [
+    { id: 2, timestamp: 60000 },
+    { id: 1, timestamp: 0 },
+    { id: 1, timestamp: 90000, isIntermission: true }
+  ];
+  it('measures from the phase a time falls in, or from a mark', () => {
+    expect(originTime(75000, { mode: 'phase', mark: null }, phases)).toBe('P2 +0:15');
+    expect(originTime(95000, { mode: 'phase', mark: null }, phases)).toBe('I1 +0:05');
+    expect(originTime(5000, { mode: 'phase', mark: null }, [{ id: 2, timestamp: 9000 }])).toBe(
+      'P1 +0:05'
+    );
+    expect(originTime(75000, { mode: 'mark', mark: 70000 }, phases)).toBe('+0:05 from mark');
+    expect(originTime(65000, { mode: 'mark', mark: 70000 }, phases)).toBe('−0:05 from mark');
+  });
+  it('adds nothing for the pull or without phases or a mark', () => {
+    expect(originTime(75000, { mode: 'pull', mark: 1 }, phases)).toBeNull();
+    expect(originTime(75000, undefined, phases)).toBeNull();
+    expect(originTime(75000, { mode: 'phase', mark: null }, [])).toBeNull();
+    expect(originTime(75000, { mode: 'mark', mark: null }, phases)).toBeNull();
   });
 });

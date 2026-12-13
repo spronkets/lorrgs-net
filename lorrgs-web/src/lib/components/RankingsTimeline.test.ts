@@ -345,6 +345,46 @@ describe('ranking cooldown comparison', () => {
     expect(fetchTimeline).not.toHaveBeenCalled();
   });
 
+  it('measures time from the pull, a phase or a mark set on the axis', async () => {
+    const { container } = render(RankingsTimeline, { reports: rows, edition: 'anniversary' });
+    const axis = container.querySelector<HTMLElement>('.axis')!;
+    const scroll = screen.getByRole('region', { name: 'Aligned player timelines' });
+    vi.spyOn(axis, 'getBoundingClientRect').mockReturnValue({
+      left: 100,
+      width: 400,
+      top: 50
+    } as DOMRect);
+    vi.spyOn(scroll, 'getBoundingClientRect').mockReturnValue({ bottom: 450 } as DOMRect);
+
+    await fireEvent.pointerMove(scroll, { clientX: 300 });
+    const cursor = container.querySelector<HTMLElement>('.time-cursor')!;
+    expect(cursor.style.left).toBe('300px');
+    expect(cursor.style.height).toBe('400px');
+    const pullLabel = cursor.textContent;
+    expect(pullLabel).toMatch(/^\d+:\d\d$/);
+
+    await fireEvent.change(screen.getByRole('combobox', { name: 'Time from' }), {
+      target: { value: 'phase' }
+    });
+    await fireEvent.pointerMove(scroll, { clientX: 300 });
+    expect(container.querySelector('.time-cursor')?.textContent).toMatch(/· [PI]\d+ \+/);
+
+    await fireEvent.click(axis, { clientX: 300 });
+    expect(screen.getByRole('combobox', { name: 'Time from' })).toHaveValue('mark');
+    expect(container.querySelector('.time-cursor')?.textContent).toContain('+0:00 from mark');
+    expect(container.querySelector('.player-row .time-mark')).not.toBeNull();
+    await fireEvent.click(axis, { clientX: 50 });
+    await fireEvent.pointerMove(scroll, { clientX: 900 });
+    expect(container.querySelector('.time-cursor')).toBeNull();
+    await fireEvent.pointerMove(scroll, { clientX: 300 });
+    await fireEvent.pointerLeave(scroll);
+    expect(container.querySelector('.time-cursor')).toBeNull();
+
+    await fireEvent.click(screen.getByRole('button', { name: /^Clear mark/ }));
+    expect(screen.getByRole('combobox', { name: 'Time from' })).toHaveValue('pull');
+    expect(screen.queryByRole('button', { name: /^Clear mark/ })).not.toBeInTheDocument();
+  });
+
   it('places the legend directly above the table outside its scrollable grid', () => {
     const { container } = render(RankingsTimeline);
     const legend = screen.getByText('Power windows').closest('.spell-inspector');
@@ -672,6 +712,33 @@ describe('ranking cooldown comparison', () => {
     expect(container.querySelector('.timeline-grid')).toHaveStyle({ '--timeline-zoom': '100' });
     expect(container.querySelector('.axis .end-label')).toHaveTextContent('0:41');
     expect(fetchTimeline).toHaveBeenCalledTimes(2);
+  });
+
+  it('spaces axis labels by the track width so long runs stay readable on desktop', async () => {
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1280);
+    fetchTimeline.mockImplementation(async (report) => ({
+      ...response(report),
+      duration: report.duration
+    }));
+    const reports = rows.slice(0, 1).map((row) => ({
+      ...row,
+      report: { ...row.report, duration: 1935000 }
+    }));
+    try {
+      const { container } = render(RankingsTimeline, { reports, edition: 'retail' });
+      await waitFor(() =>
+        expect(container.querySelector('.axis .end-label')).toHaveTextContent('32:15')
+      );
+      const labels = [...container.querySelectorAll('.axis span')].map(
+        (label) => label.textContent
+      );
+      expect(labels).toContain('5:00');
+      expect(labels).toContain('25:00');
+      expect(labels).not.toContain('0:30');
+      expect(labels).not.toContain('30:00');
+    } finally {
+      width.mockRestore();
+    }
   });
 
   it('scales to the top three while keeping longer rows scrollable and recalculates after reordering', async () => {

@@ -8,6 +8,9 @@
   import { getClassSlugForSpec, getSpecIconUrl } from '../wowAssets';
   import { timelineErrorSummary } from '../timelineError';
   import TimelinePhases from './TimelinePhases.svelte';
+  import TalentCard from './talents/TalentCard.svelte';
+  import { editionHasTalents } from '../talents/talentTrees';
+  import { cooldownsById, loadGameCatalog } from '../gameData';
   import type { RankingReport } from '../models/RankingReport';
   import type { ReportTimeline } from '../models/ReportTimeline';
   import type { InspectedSpell } from '../models/InspectedSpell';
@@ -25,6 +28,7 @@
     timelinePreview,
     canLoadTimeline,
     castIntervals,
+    castCooldownDetails,
     fightDuration,
     isPowerWindow,
     spellAppearance,
@@ -33,6 +37,8 @@
     resourceEventColor,
     timelineEventTop,
     timelineTime,
+    originTime,
+    type TimeOrigin,
     visibleTimelineEvents,
     isResourceHit
   } from '../timelineUtils';
@@ -70,6 +76,8 @@
     oncopy: (_timeline: ReportTimeline) => void;
     onreference?: (_report: RankingReport) => void;
     isReference?: boolean;
+    /** Where tooltip times are also measured from. */
+    timeOrigin?: TimeOrigin;
   };
   let {
     mergedResources = false,
@@ -103,7 +111,8 @@
     onload,
     oncopy,
     onreference,
-    isReference = false
+    isReference = false,
+    timeOrigin = undefined
   }: Props = $props();
   const faction = $derived(
     report.players?.[0]?.factionId === 1
@@ -113,6 +122,15 @@
         : null
   );
   const endTime = $derived(fightDuration(report, timeline));
+  /** Where loaded events stop, so a partial timeline's warning sits there instead of over the fight end. */
+  const dataEnd = $derived(
+    timeline && !timeline.isComplete
+      ? timeline.events.reduce(
+          (latest, event) => Math.max(latest, event.timestamp + (event.duration ?? 0)),
+          0
+        )
+      : 0
+  );
   const performanceParse = $derived(
     compositionMode ? report.players?.[0]?.parsePercentile : report.percentile
   );
@@ -179,6 +197,51 @@
           timeline?.playerName
         )
       : events;
+  }
+  // The ranked player's talents, on a card while their name is hovered (spec rankings of editions with talents).
+  const talentsShown = $derived(
+    !compositionMode && editionHasTalents(edition) && !!report.players?.[0]?.specSlug
+  );
+  let talentAnchor = $state<DOMRect | null>(null);
+  // Cooldowns from the edition's game data, for "since last use" and "vs cooldown" on cast tooltips.
+  let cooldowns = $state(new Map<number, number>());
+  $effect(() => {
+    let current = true;
+    void loadGameCatalog(edition).then((catalog) => {
+      if (current) cooldowns = cooldownsById(catalog);
+    });
+    return () => {
+      current = false;
+    };
+  });
+  /** Each cast's previous cast of the same spell, from all of the player's casts (not only the visible ones). */
+  const previousCast = $derived.by(() => {
+    const last: Record<number, number> = {};
+    const casts = (timeline?.events ?? [])
+      .filter((event) => event.kind === 'cast')
+      .toSorted((a, b) => a.timestamp - b.timestamp);
+    return new Map(
+      casts.map((cast) => {
+        const previous = last[cast.spellId] ?? null;
+        last[cast.spellId] = cast.timestamp;
+        return [cast, previous] as const;
+      })
+    );
+  });
+  function eventTitle(event: TimelineEvent, spell: Parameters<typeof timelineEventDetail>[1]) {
+    const measured = originTime(event.timestamp, timeOrigin, phases);
+    const detail = measured
+      ? `${timelineEventDetail(event, spell)} · ${measured}`
+      : timelineEventDetail(event, spell);
+    if (event.kind !== 'cast' || !previousCast.has(event)) return detail;
+    return [
+      detail,
+      ...castCooldownDetails(
+        event.timestamp,
+        previousCast.get(event) ?? null,
+        cooldowns.get(event.spellId)
+      )
+    ].join(' · ');
   }
   const gaps = $derived(
     inspected
@@ -291,7 +354,13 @@
           {/if}
           <span
             class={`class-name ${playerClass ?? ''}`}
-            title={timeline?.playerName || report.players?.[0]?.name || 'Unknown player'}
+            title={talentsShown
+              ? undefined
+              : timeline?.playerName || report.players?.[0]?.name || 'Unknown player'}
+            onpointerenter={(event) => {
+              if (talentsShown) talentAnchor = event.currentTarget.getBoundingClientRect();
+            }}
+            onpointerleave={() => (talentAnchor = null)}
           >
             {timeline?.playerName || report.players?.[0]?.name || 'Unknown player'}
           </span>
@@ -356,6 +425,14 @@
       </div>
       <div class="player-details">
         <span class="player-meta player-guild">
+          {#if report.mythicPlus}
+            <span
+              class={['keystone', report.mythicPlus.medal ?? '']}
+              title={`Keystone level ${report.mythicPlus.keystoneLevel}${report.mythicPlus.medal ? ` · ${report.mythicPlus.medal} timer` : ''}${report.mythicPlus.score ? ` · score ${Math.round(report.mythicPlus.score)}` : ''}`}
+            >
+              {`+${report.mythicPlus.keystoneLevel}`}
+            </span>
+          {/if}
           {#if compositionMode}{@render guildName()}{/if}
           <span>
             {[report.players?.[0]?.serverName, report.players?.[0]?.serverRegion?.toUpperCase()]
@@ -420,6 +497,13 @@
       </span>
     {/if}
     <TimelinePhases {phases} {axisDuration} />
+    {#if timeOrigin?.mode === 'mark' && timeOrigin.mark !== null}
+      <span
+        class="time-mark"
+        style={`left: ${(timeOrigin.mark / axisDuration) * 100}%`}
+        aria-hidden="true"
+      ></span>
+    {/if}
     {#if !timeline && endTime > 0}
       <span
         class="known-duration"
@@ -469,7 +553,7 @@
         {@const powerWindow = isPowerWindow(spell)}
         {@const appearance = spellAppearance(spell, castSpellIds.has(event.spellId))}
         {@const resourceColor = resourceEventColor(event, spell)}
-        {@const title = timelineEventDetail(event, spell)}
+        {@const title = eventTitle(event, spell)}
         {#if event.kind === 'cast' || isResourceHit(event) || event.displayBelow}
           <span
             class="cast-connectors"
@@ -553,7 +637,10 @@
           {:else if event.kind === 'death'}<span class="death-label">†</span>{/if}
         </button>
       {/each}
-      {#if !timeline.isComplete}<div class="incomplete">
+      {#if !timeline.isComplete}<div
+          class="incomplete"
+          style={`left: min(calc(100% - 290px), calc(${(dataEnd / axisDuration) * 100}% + 8px))`}
+        >
           <Alert variant="warning" compact>Partial timeline — event limit reached</Alert>
         </div>{/if}
       {#if timeline.events.length === 0}
@@ -620,8 +707,27 @@
     {/if}
   </div>
 </div>
+{#if talentAnchor && report.players?.[0]}
+  <TalentCard
+    {edition}
+    specSlug={report.players[0].specSlug}
+    classSlug={playerClass ?? ''}
+    playerName={timeline?.playerName || report.players[0].name}
+    talents={report.players[0].talents}
+    anchor={talentAnchor}
+  />
+{/if}
 
 <style>
+  .time-mark {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 2px dashed var(--timeline-time-mark);
+    pointer-events: none;
+    z-index: 1;
+  }
+
   .parse {
     font-weight: 600;
   }
@@ -653,7 +759,7 @@
     color: var(--parse-gold);
   }
   .mana-row {
-    --resource-color: #79b4ff;
+    --resource-color: var(--timeline-mana);
   }
   .resource-capacity {
     position: absolute;
@@ -663,8 +769,8 @@
     font-size: 10px;
   }
   :global(.mana-event.timeline-row-button) {
-    color: #69aaff;
-    background: #203d68;
+    color: var(--timeline-mana-event);
+    background: var(--timeline-mana-event-bg);
   }
   .survival-row {
     border-top: 1px dashed var(--line);
@@ -685,12 +791,12 @@
     border-radius: 2px;
   }
   :global(.damage-taken.timeline-row-button) {
-    color: #ff6969;
-    background: #612b2b;
+    color: var(--timeline-damage-taken);
+    background: var(--timeline-damage-taken-bg);
   }
   :global(.healing.timeline-row-button) {
-    color: #69d98b;
-    background: #245c35;
+    color: var(--timeline-healing);
+    background: var(--timeline-healing-bg);
   }
   :global(.reference-target[aria-pressed='true'].timeline-row-button) {
     color: var(--panel);
@@ -749,6 +855,16 @@
     display: flex;
     border-bottom: 1px solid var(--line);
   }
+  /* The row under the mouse is highlighted end to end, and its spell icons return to full colour. */
+  .player-row:hover :is(.identity, .rank) {
+    background: var(--timeline-identity-hover);
+  }
+  .player-row:hover .track {
+    background: var(--timeline-row-hover);
+  }
+  .player-row:hover :global(.event.timeline-row-button img) {
+    filter: none;
+  }
   @media (max-width: 600px) {
     .player-row {
       flex-direction: column;
@@ -780,7 +896,7 @@
     padding: 6px 8px;
     position: sticky;
     left: var(--timeline-position-width, 0px);
-    background: var(--panel);
+    background: var(--timeline-identity-panel);
     border-right: 1px solid var(--line);
     z-index: 3;
   }
@@ -804,7 +920,7 @@
     position: sticky;
     left: 0;
     z-index: 4;
-    background: var(--panel);
+    background: var(--timeline-identity-panel);
     border-right: 1px solid var(--line);
     box-sizing: border-box;
     text-align: center;
@@ -834,7 +950,7 @@
   }
   .rank,
   .player-meta {
-    font-size: 10px;
+    font-size: var(--timeline-detail-size);
     color: var(--muted);
   }
   .player-heading .player-performance {
@@ -867,9 +983,6 @@
   .report-icon-link {
     color: var(--display-value);
   }
-  :global(.theme-dark) .report-icon-link {
-    color: #fff;
-  }
   .player-heading .guild-name {
     max-width: 24ch;
     overflow: hidden;
@@ -890,6 +1003,22 @@
   }
   .player-performance {
     flex-shrink: 0;
+  }
+  .keystone {
+    margin-right: 4px;
+    padding: 0 4px;
+    border-radius: 4px;
+    font-weight: 700;
+    background: var(--keystone-bg);
+  }
+  .keystone.gold {
+    color: var(--keystone-gold);
+  }
+  .keystone.silver {
+    color: var(--keystone-silver);
+  }
+  .keystone.bronze {
+    color: var(--keystone-bronze);
   }
   .player-details {
     display: flex;
@@ -922,8 +1051,10 @@
     transform: none;
   }
   .player-performance {
-    font-size: 10px;
+    font-size: var(--timeline-detail-size);
     color: var(--muted);
+    /* Same-width digits, so DPS and parse line up from row to row. */
+    font-variant-numeric: tabular-nums;
   }
   :is(.copy-note, :global(.copy-note.timeline-row-button)) {
     display: inline-flex;
@@ -1082,6 +1213,7 @@
   :global(.cast.timeline-row-button) img {
     width: 22px;
     height: 22px;
+    filter: var(--timeline-icon-filter);
     border: 1px solid var(--spell-color);
     border-radius: 2px;
   }
@@ -1096,12 +1228,12 @@
     border-radius: 2px;
   }
   :global(.death.timeline-row-button) {
-    background: #e35d5d;
+    background: var(--timeline-death);
     height: 52px;
     z-index: 2;
   }
   .death-label {
-    color: #e35d5d;
+    color: var(--timeline-death);
     font-size: 20px;
     position: absolute;
     top: 0;
@@ -1153,8 +1285,8 @@
   }
   .incomplete {
     position: absolute;
-    right: 8px;
     bottom: 0;
+    white-space: nowrap;
     font-size: 10px;
   }
 </style>

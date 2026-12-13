@@ -8,7 +8,7 @@
   export let label = 'Boss';
   export let placeholder = 'Select a boss...';
   export let disabled = false;
-  export let fallback: 'wowhead' | 'skull' = 'wowhead';
+  export let fallback: 'wowhead' | 'skull' = 'skull';
   let open = false;
   let active = 0;
   let root: HTMLDivElement;

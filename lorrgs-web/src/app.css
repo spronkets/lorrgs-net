@@ -2,15 +2,15 @@
   --font-ui:
     'Inter Variable', Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: var(--font-ui);
-  --surface-0: #f2f6fb;
+  --surface-0: #f6f5f8;
   --surface-1: #ffffff;
-  --surface-2: #f5f9fd;
-  --line: #c7d9e7;
-  --ink-strong: #13243a;
-  --ink: #274663;
-  --ink-soft: #5a7a97;
-  --accent: #1e7f8f;
-  --accent-2: #318f87;
+  --surface-2: #f8f8fa;
+  --line: #d1c7e7;
+  --ink-strong: #1f133a;
+  --ink: #392763;
+  --ink-soft: #6c5a97;
+  --accent: #936f1a;
+  --accent-2: #82610f;
   --warn: #a55d20;
   /* Warcraft Logs parse colours, darkened to stay readable on the light surfaces. */
   --parse-gray: #666666;
@@ -19,10 +19,81 @@
   --parse-purple: #8a2bd1;
   --parse-orange: #b35900;
   --parse-pink: #b8327a;
-  --parse-gold: #8a6d1f;
+  --parse-gold: #765c14;
   /* Output colours: damage (DPS) and healing (HPS). Stand-ins until matched to Warcraft Logs. */
   --output-dps: #b8401f;
   --output-hps: #1f7a36;
+  --link: #5a2fd0;
+  --link-hover: #3d1fa8;
+  /*
+   * Timeline tables (spec and comp rankings): surfaces, text and event colours. Every timeline colour is set here,
+   * so the theme is controlled in one place; .theme-dark overrides them below.
+   */
+  --timeline-panel: #f6f5f7;
+  /* The player column: its own surface, so names and numbers sit apart from the busy timeline. */
+  --timeline-identity-panel: #efedf4;
+  --timeline-identity-hover: #e6e1f1;
+  /* A row under the mouse, so the eye can follow it across the table. */
+  --timeline-row-hover: rgb(106 62 232 / 0.07);
+  /* Spell icons on the tracks; the dark theme tones them down so the player column reads first. */
+  --timeline-icon-filter: none;
+  /* Player details: DPS, parse, rank, date and region. */
+  --timeline-detail-size: 12px;
+  --timeline-panel-subtle: #eeebf4;
+  --timeline-line: #c4bdd4;
+  --timeline-divider-tint: #ffffff;
+  --timeline-text: #241840;
+  --timeline-muted: #5e5377;
+  --timeline-accent: #a32662;
+  --timeline-cursor: #1c1332;
+  --timeline-time-mark: #e0a030;
+  --timeline-death: #e35d5d;
+  --timeline-boss-death: #ff6969;
+  --timeline-mana: #79b4ff;
+  --timeline-mana-event: #69aaff;
+  --timeline-mana-event-bg: #203d68;
+  --timeline-damage-taken: #ff6969;
+  --timeline-damage-taken-bg: #612b2b;
+  --timeline-healing: #69d98b;
+  --timeline-healing-bg: #245c35;
+  --timeline-key-border: #5e5377;
+  --timeline-key-power: #f4bd50;
+  --timeline-key-ability: #69bafa;
+  --timeline-key-received: #bba0ee;
+  --keystone-bg: rgb(127 127 127 / 0.18);
+  --keystone-gold: #c9a227;
+  --keystone-silver: #9aa4ad;
+  --keystone-bronze: #b0723f;
+  /* Rankings filters above the timelines, and the border of a comp row whose class is unknown. */
+  --rankings-filter-text: #3d2a69;
+  /* Faction colours (guild names); the dark theme lightens them to stay readable. */
+  --faction-alliance: #162c57;
+  --faction-horde: #8c1616;
+  /*
+   * Class-coloured names: the class colour mixed with a shade and capped in lightness. On light surfaces the bright
+   * class colours (hunter green, rogue yellow, priest white) are darkened enough to read; the dark theme shows the
+   * class colour as is.
+   */
+  --class-name-share: 55%;
+  --class-name-shade: #172433;
+  --class-name-ceiling: 0.49;
+  --class-accent-default: #8f7bbf;
+  /*
+   * Talent trees, drawn as in game and on Wowhead's talent calculators: always on a dark panel, in both themes.
+   * Gold borders and rank numbers for maxed talents, green for talents with ranks left, grey for untaken ones.
+   */
+  --talent-panel: #141319;
+  --talent-panel-line: #2c2838;
+  --talent-heading: #f3f1f8;
+  --talent-muted: #a9a3bb;
+  --talent-maxed: #ffd100;
+  --talent-partial: #40bf40;
+  --talent-untaken: #55505f;
+  --talent-icon-bg: #0b0a0f;
+  --talent-badge-bg: #000;
+  --talent-link: #3a3546;
+  --talent-link-taken: #ffd100;
+  --talent-untaken-filter: grayscale(1) brightness(0.55);
   font-family: var(--font-ui);
   line-height: 1.5;
   font-weight: 400;
@@ -68,4 +139,36 @@ body {
   --parse-gold: #e5cc80;
   --output-dps: #ff7a59;
   --output-hps: #5fd17a;
+  --link: #b9a0ff;
+  --link-hover: #d6c8ff;
+  /*
+   * Timeline tables on the purple dark theme: near-neutral surfaces with only a hint of violet, so class, faction
+   * and parse colours read cleanly; the purple stays in the lines, borders and accents.
+   */
+  --timeline-panel: #1b1a22;
+  --timeline-identity-panel: #17161d;
+  --timeline-identity-hover: #221f2e;
+  --timeline-row-hover: rgb(142 118 197 / 0.1);
+  --timeline-icon-filter: saturate(0.8) brightness(0.9);
+  --timeline-panel-subtle: #222029;
+  --timeline-line: #3a3352;
+  --timeline-text: #f3f1f8;
+  --timeline-muted: #c6c1d6;
+  --timeline-accent: #f48cba;
+  --timeline-cursor: #ffffff;
+  --timeline-key-border: #8e76c5;
+  --rankings-filter-text: #ffffff;
+  --faction-alliance: #7ea6ff;
+  --faction-horde: #ff7070;
+  --class-name-share: 100%;
+  --class-name-shade: #ffffff;
+  --class-name-ceiling: 1;
+}
+
+a {
+  color: var(--link);
+}
+
+a:hover {
+  color: var(--link-hover);
 }

@@ -1,4 +1,5 @@
 using Lorrgs.WarcraftLogs.Models;
+using Lorrgs.WarcraftLogs.Models.Breakdown;
 
 namespace Lorrgs.Api.Features.WarcraftLogs.AnalyzeRotation;
 
@@ -26,4 +27,5 @@ public sealed record RotationAnalysisResponse
     public IReadOnlyList<TimelinePhase> Phases { get; init; } = [];
     public IReadOnlyList<RotationPhaseSummary> PhaseSummaries { get; init; } = [];
     public IReadOnlyList<RotationSpellMetadata> SpellMetadata { get; init; } = [];
+    public PlayerBreakdown? Breakdown { get; init; }
 }

@@ -3,6 +3,19 @@ import { describe, expect, it, vi } from 'vitest';
 import TimelineRow from './TimelineRow.svelte';
 import { bossResponse, rows, response } from '../testing/timelineFixtures';
 import { TIMELINE_ZOOM_LEVELS } from '../timelineUtils';
+import { loadGameCatalog } from '../gameData';
+import { loadTalentTree } from '../talents/talentTrees';
+import { modernTree } from '../testing/talentFixture';
+
+vi.mock('../talents/talentTrees', async (original) => ({
+  ...(await original<typeof import('../talents/talentTrees')>()),
+  loadTalentTree: vi.fn(() => Promise.resolve(null))
+}));
+
+vi.mock('../gameData', async (original) => ({
+  ...(await original<typeof import('../gameData')>()),
+  loadGameCatalog: vi.fn(() => Promise.resolve(null))
+}));
 
 /** Matches a player row's whole performance label, which spans the output and the coloured parse. */
 const performanceLabel = (text: string) => (_: string, element: Element | null) =>
@@ -30,6 +43,117 @@ function props() {
 }
 
 describe('TimelineRow', () => {
+  it("shows the ranked player's talents on a card while their name is hovered", async () => {
+    vi.mocked(loadTalentTree).mockResolvedValueOnce(modernTree);
+    const input = props();
+    const report = {
+      ...input.report,
+      players: [{ ...input.report.players![0], talents: { 11: 1 } }]
+    };
+    render(TimelineRow, { ...input, report, edition: 'retail' });
+    const name = document.querySelector('.player-heading .class-name')!;
+    expect(name).not.toHaveAttribute('title');
+    await fireEvent.pointerEnter(name);
+    expect(await screen.findByRole('img', { name: 'Talent tree' })).toBeInTheDocument();
+    await fireEvent.pointerLeave(name);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('keeps the plain name title where there are no talents', async () => {
+    const input = props();
+    render(TimelineRow, input);
+    const name = document.querySelector('.player-heading .class-name')!;
+    expect(name).toHaveAttribute('title');
+    await fireEvent.pointerEnter(name);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('shows the keystone level and timer of a Mythic+ run', () => {
+    const input = props();
+    const report = {
+      ...input.report,
+      mythicPlus: { keystoneLevel: 24, affixes: [9], medal: 'gold', score: 545.3 }
+    };
+    const { container, unmount } = render(TimelineRow, { ...input, report });
+    const badge = container.querySelector('.keystone')!;
+    expect(badge).toHaveTextContent('+24');
+    expect(badge).toHaveClass('gold');
+    expect(badge).toHaveAttribute('title', 'Keystone level 24 · gold timer · score 545');
+    unmount();
+    const plain = render(TimelineRow, {
+      ...input,
+      report: {
+        ...input.report,
+        mythicPlus: { keystoneLevel: 2, affixes: [], medal: null, score: null }
+      }
+    });
+    expect(plain.container.querySelector('.keystone')).toHaveAttribute('title', 'Keystone level 2');
+  });
+
+  it('adds the time from a mark to event labels and draws the mark', () => {
+    const input = props();
+    const timeline = response(input.report);
+    timeline.events = [{ spellId: 31884, timestamp: 75000, duration: null, kind: 'cast' }];
+    const { container } = render(TimelineRow, {
+      ...input,
+      timeline,
+      timeOrigin: { mode: 'mark', mark: 70000 }
+    });
+    expect(container.querySelector('.event.cast')).toHaveAttribute(
+      'aria-label',
+      expect.stringContaining('+0:05 from mark')
+    );
+    expect(container.querySelector('.time-mark')).not.toBeNull();
+  });
+
+  it('labels casts with the time since the last use and the cooldown from the game data', async () => {
+    const avengingWrath = {
+      id: 31884,
+      name: 'Avenging Wrath',
+      icon: '',
+      cooldown: 120,
+      duration: 20,
+      color: '',
+      show: true,
+      variations: [],
+      tags: [],
+      event: 'cast',
+      roles: []
+    };
+    vi.mocked(loadGameCatalog).mockResolvedValueOnce({
+      version: 'forever',
+      source: '',
+      classes: [{ id: 2, name: 'Paladin', color: '', spells: [avengingWrath], specs: [] }],
+      racials: [],
+      externals: [],
+      potions: [],
+      foods: [],
+      flasks: []
+    });
+    const input = props();
+    const timeline = response(input.report);
+    timeline.events = [
+      { spellId: 31884, timestamp: 10000, duration: null, kind: 'cast' },
+      { spellId: 31884, timestamp: 140000, duration: null, kind: 'cast' },
+      { spellId: 31884, timestamp: 200000, duration: null, kind: 'cast' }
+    ];
+    const { container } = render(TimelineRow, { ...input, timeline });
+    await vi.waitFor(() =>
+      expect(container.querySelectorAll('.event.cast')[1]).toHaveAttribute(
+        'aria-label',
+        expect.stringContaining('2:10 since last use · 2:00 cooldown, ready for 0:10')
+      )
+    );
+    const labels = [...container.querySelectorAll('.event.cast')].map((cast) =>
+      cast.getAttribute('aria-label')
+    );
+    expect(labels[0]).toContain('first use · 2:00 cooldown');
+    expect(labels[2]).toContain(
+      '1:00 since last use · 2:00 cooldown, used 1:00 early (reset or charge)'
+    );
+    expect(loadGameCatalog).toHaveBeenCalledWith('anniversary');
+  });
+
   it('rejects another report’s boss phases even when the fight IDs match', async () => {
     const input = props();
     const report = {
@@ -639,8 +763,22 @@ describe('TimelineRow', () => {
     ).toBeTruthy();
     await rerender({ ...input, timeline, hidden: new Set([31884]) });
     expect(screen.getByText('No events match the spell / timeline selection.')).toBeTruthy();
-    await rerender({ ...input, timeline: { ...timeline, isComplete: false } });
-    expect(screen.getByText('Partial timeline — event limit reached')).toBeTruthy();
+    await rerender({
+      ...input,
+      timeline: {
+        ...timeline,
+        isComplete: false,
+        events: [
+          ...timeline.events,
+          { spellId: 31884, timestamp: 120000, duration: 30000, kind: 'buff' }
+        ]
+      }
+    });
+    const partial = screen
+      .getByText('Partial timeline — event limit reached')
+      .closest('.incomplete');
+    // The warning starts where the loaded events stop (150 s of a 300 s axis), not over the fight end.
+    expect(partial?.getAttribute('style')).toContain('50%');
     await rerender({
       ...input,
       timeline: undefined,

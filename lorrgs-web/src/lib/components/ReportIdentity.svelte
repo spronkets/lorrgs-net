@@ -117,9 +117,6 @@
     color: var(--display-value, inherit);
     font-weight: 400;
   }
-  :global(.theme-dark) .report-link {
-    color: #ffffff;
-  }
   .raid-identity {
     display: flex;
     align-items: center;

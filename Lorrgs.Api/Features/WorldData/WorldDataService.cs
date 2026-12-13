@@ -194,29 +194,35 @@ public class WorldDataService
             // Classic Fresh's API labels the original final encounter "Daakara".
             new RaidBoss { Id = 101194, Name = "Zul'jin", NameSlug = "zuljin", Icon = "achievement_boss_zuljin.jpg", RaidId = 1062 },
             // The War Within - Season 1 (Nerub'ar Palace, zone 38)
-            new RaidBoss { Id = 2898, Name = "Eranog", NameSlug = "eranog", Icon = "inv_achievement_raidnerubar_eranog.jpg", RaidId = 38 },
-            new RaidBoss { Id = 2893, Name = "Terros", NameSlug = "terros", Icon = "inv_achievement_raidnerubar_terros.jpg", RaidId = 38 },
-            new RaidBoss { Id = 2897, Name = "Zul'phix", NameSlug = "zul-phix", Icon = "inv_achievement_raidnerubar_zulumar.jpg", RaidId = 38 },
-            new RaidBoss { Id = 2914, Name = "Magmorax", NameSlug = "magmorax", Icon = "inv_achievement_raidnerubar_magmorax.jpg", RaidId = 38 },
-            new RaidBoss { Id = 2915, Name = "Neltharion", NameSlug = "neltharion", Icon = "inv_achievement_raidnerubar_neltharion.jpg", RaidId = 38 },
-            new RaidBoss { Id = 2916, Name = "The Amalgamation", NameSlug = "the-amalgamation", Icon = "inv_achievement_raidnerubar_amalgamation.jpg", RaidId = 38 },
-            new RaidBoss { Id = 2917, Name = "Sarkareth, the Shadowbringer", NameSlug = "sarkareth", Icon = "inv_achievement_raidnerubar_sarkareth.jpg", RaidId = 38 },
+            new RaidBoss { Id = 2902, Name = "Ulgrax the Devourer", NameSlug = "ulgrax-the-devourer", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2902-icon.jpg", RaidId = 38 },
+            new RaidBoss { Id = 2917, Name = "The Bloodbound Horror", NameSlug = "the-bloodbound-horror", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2917-icon.jpg", RaidId = 38 },
+            new RaidBoss { Id = 2898, Name = "Sikran, Captain of the Sureki", NameSlug = "sikran-captain-of-the-sureki", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2898-icon.jpg", RaidId = 38 },
+            new RaidBoss { Id = 2918, Name = "Rasha'nan", NameSlug = "rashanan", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2918-icon.jpg", RaidId = 38 },
+            new RaidBoss { Id = 2919, Name = "Broodtwister Ovi'nax", NameSlug = "broodtwister-ovinax", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2919-icon.jpg", RaidId = 38 },
+            new RaidBoss { Id = 2920, Name = "Nexus-Princess Ky'veza", NameSlug = "nexus-princess-kyveza", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2920-icon.jpg", RaidId = 38 },
+            new RaidBoss { Id = 2921, Name = "The Silken Court", NameSlug = "the-silken-court", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2921-icon.jpg", RaidId = 38 },
+            new RaidBoss { Id = 2922, Name = "Queen Ansurek", NameSlug = "queen-ansurek", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2922-icon.jpg", RaidId = 38 },
 
-            // Dragonflight - Season 3 (Aberrus, the Shadowed Crucible, zone 29)
-            new RaidBoss { Id = 2680, Name = "Rashok, the Elder", NameSlug = "rashok", Icon = "inv_achievement_raiddragon_rashok.jpg", RaidId = 29 },
-            new RaidBoss { Id = 2879, Name = "Kazzara, the Hellreaper", NameSlug = "kazzara", Icon = "inv_achievement_raiddragon_kazzara.jpg", RaidId = 29 },
-            new RaidBoss { Id = 2881, Name = "Amalgamation Chamber", NameSlug = "amalgamation-chamber", Icon = "inv_achievement_raiddragon_amalgamation.jpg", RaidId = 29 },
-            new RaidBoss { Id = 2896, Name = "Forgotten Experiments", NameSlug = "forgotten-experiments", Icon = "inv_achievement_raiddragon_experiments.jpg", RaidId = 29 },
-            new RaidBoss { Id = 2889, Name = "Assault of the Zaqali", NameSlug = "assault-of-the-zaqali", Icon = "inv_achievement_raiddragon_zaqali.jpg", RaidId = 29 },
-            new RaidBoss { Id = 2900, Name = "Zskarn", NameSlug = "zskarn", Icon = "inv_achievement_raiddragon_zskarn.jpg", RaidId = 29 },
+            // Dragonflight - Season 3 (Aberrus, the Shadowed Crucible, zone 33)
+            new RaidBoss { Id = 2688, Name = "Kazzara, the Hellforged", NameSlug = "kazzara-the-hellforged", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2688-icon.jpg", RaidId = 33 },
+            new RaidBoss { Id = 2687, Name = "The Amalgamation Chamber", NameSlug = "the-amalgamation-chamber", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2687-icon.jpg", RaidId = 33 },
+            new RaidBoss { Id = 2693, Name = "The Forgotten Experiments", NameSlug = "the-forgotten-experiments", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2693-icon.jpg", RaidId = 33 },
+            new RaidBoss { Id = 2682, Name = "Assault of the Zaqali", NameSlug = "assault-of-the-zaqali", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2682-icon.jpg", RaidId = 33 },
+            new RaidBoss { Id = 2680, Name = "Rashok, the Elder", NameSlug = "rashok-the-elder", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2680-icon.jpg", RaidId = 33 },
+            new RaidBoss { Id = 2689, Name = "The Vigilant Steward, Zskarn", NameSlug = "the-vigilant-steward-zskarn", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2689-icon.jpg", RaidId = 33 },
+            new RaidBoss { Id = 2683, Name = "Magmorax", NameSlug = "magmorax", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2683-icon.jpg", RaidId = 33 },
+            new RaidBoss { Id = 2684, Name = "Echo of Neltharion", NameSlug = "echo-of-neltharion", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2684-icon.jpg", RaidId = 33 },
+            new RaidBoss { Id = 2685, Name = "Scalecommander Sarkareth", NameSlug = "scalecommander-sarkareth", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2685-icon.jpg", RaidId = 33 },
 
-            // Dragonflight - Season 2 (Vault of the Incarnates, zone 26)
-            new RaidBoss { Id = 2519, Name = "Eranog", NameSlug = "eranog-vault", Icon = "inv_achievement_raiddragon_raszageth.jpg", RaidId = 26 },
-            new RaidBoss { Id = 2520, Name = "Terros", NameSlug = "terros-vault", Icon = "inv_achievement_raiddragon_terros.jpg", RaidId = 26 },
-            new RaidBoss { Id = 2522, Name = "The Primal Council", NameSlug = "primal-council", Icon = "inv_achievement_raiddragon_primialcouncil.jpg", RaidId = 26 },
-            new RaidBoss { Id = 2524, Name = "Sennarth, the Cold Breath", NameSlug = "sennarth", Icon = "inv_achievement_raiddragon_sennarth.jpg", RaidId = 26 },
-            new RaidBoss { Id = 2526, Name = "Dathea, Ascended", NameSlug = "dathea", Icon = "inv_achievement_raiddragon_dathea.jpg", RaidId = 26 },
-            new RaidBoss { Id = 2527, Name = "Raszageth the Storm-Eater", NameSlug = "raszageth", Icon = "inv_achievement_raiddragon_raszageth.jpg", RaidId = 26 },
+            // Dragonflight - Season 2 (Vault of the Incarnates, zone 31)
+            new RaidBoss { Id = 2587, Name = "Eranog", NameSlug = "eranog", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2587-icon.jpg", RaidId = 31 },
+            new RaidBoss { Id = 2639, Name = "Terros", NameSlug = "terros", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2639-icon.jpg", RaidId = 31 },
+            new RaidBoss { Id = 2590, Name = "The Primal Council", NameSlug = "the-primal-council", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2590-icon.jpg", RaidId = 31 },
+            new RaidBoss { Id = 2592, Name = "Sennarth, The Cold Breath", NameSlug = "sennarth-the-cold-breath", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2592-icon.jpg", RaidId = 31 },
+            new RaidBoss { Id = 2635, Name = "Dathea, Ascended", NameSlug = "dathea-ascended", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2635-icon.jpg", RaidId = 31 },
+            new RaidBoss { Id = 2605, Name = "Kurog Grimtotem", NameSlug = "kurog-grimtotem", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2605-icon.jpg", RaidId = 31 },
+            new RaidBoss { Id = 2614, Name = "Broodkeeper Diurna", NameSlug = "broodkeeper-diurna", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2614-icon.jpg", RaidId = 31 },
+            new RaidBoss { Id = 2607, Name = "Raszageth the Storm-Eater", NameSlug = "raszageth-the-storm-eater", Icon = "https://assets.rpglogs.com/img/warcraft/bosses/2607-icon.jpg", RaidId = 31 },
 
             // Midnight Season 2 uses WCL zone 53 for all three raid groups.
             new RaidBoss { Id = 3470, Name = "Nek'zali the Soulcoiler", NameSlug = "nekzali-the-soulcoiler", Icon = "inv_121_raid_achievement_priestess.jpg", RaidId = 53 },
@@ -387,19 +393,19 @@ public class WorldDataService
             },
             new RaidZone
             {
-                Id = 29,
+                Id = 33,
                 Name = "Aberrus, the Shadowed Crucible",
                 Slug = "aberrus",
                 Icon = "inv_achievement_raiddragon_kazzara",
-                BossIds = Bosses.Where(b => b.RaidId == 29).Select(b => b.Id).ToArray()
+                BossIds = Bosses.Where(b => b.RaidId == 33).Select(b => b.Id).ToArray()
             },
             new RaidZone
             {
-                Id = 26,
+                Id = 31,
                 Name = "Vault of the Incarnates",
                 Slug = "vault-of-the-incarnates",
                 Icon = "inv_achievement_raiddragon_raszageth",
-                BossIds = Bosses.Where(b => b.RaidId == 26).Select(b => b.Id).ToArray()
+                BossIds = Bosses.Where(b => b.RaidId == 31).Select(b => b.Id).ToArray()
             },
             new RaidZone
             {

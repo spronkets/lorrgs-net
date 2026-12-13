@@ -26,7 +26,7 @@ garalon wind-lord-meljarak amber-shaper-unsok atramedes grand-empress-shekzeer t
 lei-shi sha-of-fear horridon ji-kun dark-animus tortos megaera primordius lei-shen ra-den
 council-of-elders immerseus norushen iron-qon sha-of-pride galakras iron-juggernaut
 general-nazgrim korkron-dark-shaman malkorok siegecrafter-blackfuse garrosh-hellscream
-jinrokh-the-breaker thok-the-bloodthirsty
+jinrokh-the-breaker thok-the-bloodthirsty the-amalgamation-chamber the-forgotten-experiments
 `
     .trim()
     .split(/\s+/)
@@ -35,17 +35,50 @@ jinrokh-the-breaker thok-the-bloodthirsty
 const journalAliases: Record<string, string> = {
   'gurtogg-bloodboil': 'gurtoggbloodboil',
   'the-illidari-council': 'illidari-council',
-  'amalgamation-chamber': 'the-amalgamation-chamber',
-  'forgotten-experiments': 'the-forgotten-experiments',
   'sennarth-the-cold-breath': 'sennarththecoldbreath',
   'dathea-ascended': 'datheaascended',
   'raszageth-the-storm-eater': 'raszageththestorm-eater',
   'warmaster-blackhorn': 'warmasterblackhorn'
 };
 
+/**
+ * WoW Forever's own bosses have no journal portraits; Wowhead renders each one's model instead
+ * (modelviewer/classicplus/webthumbs). Model display ids from Wowhead's Forever NPC pages; encounters without one boss
+ * model (Council of Thorns, Time-Lost Battalion) have none.
+ */
+const foreverBossModels: Record<string, number> = {
+  // Barrow Deeps
+  'khalith-the-dreadspinner': 144154,
+  'elder-tangleclaw': 145087,
+  chillhowl: 141938,
+  'well-of-sorrow': 144287,
+  'ravus-and-darlissa': 105317,
+  'dellynar-songwood': 142070,
+  amethrax: 144670,
+  'sonya-darkhollow': 142071,
+  // Hyjal Summit
+  'bandalar-summit-guardian': 136071,
+  'old-gloomlurker': 140148,
+  'gharalis-the-abyssal': 138177,
+  'kathris-the-haunted': 136184,
+  'anara-chillwind': 136065,
+  'elder-minderel': 138023,
+  'tracker-stillwind': 136167,
+  'ancient-of-decay': 137771,
+  'sylvestris-dusksong': 140306,
+  'nythus-the-dreambound': 137726,
+  'the-wild-king': 139660
+};
+
+/** Wowhead's generic boss image: the url for bosses without a portrait. */
+export const GENERIC_BOSS_PORTRAIT = 'https://wow.zamimg.com/images/icons/boss.gif';
+
 export function getBossPortraitUrl(slug: string): string {
+  const model = foreverBossModels[slug];
+  if (model)
+    return `https://wow.zamimg.com/modelviewer/classicplus/webthumbs/npc/${model % 256}/${model}.webp`;
   const filename = journalAliases[slug] ?? (journalBosses.has(slug) ? slug : '');
   return filename
     ? `https://wow.zamimg.com/images/wow/journal/ui-ej-boss-${filename}.png`
-    : 'https://wow.zamimg.com/images/icons/boss.gif';
+    : GENERIC_BOSS_PORTRAIT;
 }

@@ -16,7 +16,13 @@ export class TimelineLoader {
   private active = false;
   private readonly controller = new AbortController();
 
-  constructor(private readonly getEdition: () => string) {}
+  /**
+   * @param autoLoadFilter which reports may load without a click; the first three that match do.
+   */
+  constructor(
+    private readonly getEdition: () => string,
+    private readonly autoLoadFilter: (report: RankingReport) => boolean = () => true
+  ) {}
 
   get pending() {
     return this.available.filter((report) => !this.loaded.has(timelineKey(report)));
@@ -24,6 +30,10 @@ export class TimelineLoader {
 
   private get available() {
     return this.queue.filter((report) => !this.archivedReports.has(report.reportId));
+  }
+
+  private get automatic() {
+    return this.available.filter((report) => this.autoLoadFilter(report)).slice(0, 3);
   }
 
   private get hasBlockingErrors() {
@@ -54,12 +64,10 @@ export class TimelineLoader {
       this.active &&
       !this.batchLoading &&
       !this.stopped &&
-      this.available
-        .slice(0, 3)
-        .some(
-          (report) =>
-            !this.loaded.has(timelineKey(report)) && !this.loadingKeys.has(timelineKey(report))
-        )
+      this.automatic.some(
+        (report) =>
+          !this.loaded.has(timelineKey(report)) && !this.loadingKeys.has(timelineKey(report))
+      )
     )
       void this.loadNext(true);
   }
@@ -103,12 +111,10 @@ export class TimelineLoader {
     this.stopped = false;
     try {
       const reports = automatic
-        ? this.available
-            .slice(0, 3)
-            .filter(
-              (report) =>
-                !this.loaded.has(timelineKey(report)) && !this.loadingKeys.has(timelineKey(report))
-            )
+        ? this.automatic.filter(
+            (report) =>
+              !this.loaded.has(timelineKey(report)) && !this.loadingKeys.has(timelineKey(report))
+          )
         : this.pending.filter((report) => !this.loadingKeys.has(timelineKey(report))).slice(0, 3);
       await Promise.all(reports.map((report) => this.load(report)));
     } finally {

@@ -10,11 +10,22 @@
   import type { RankingReport } from '../models/RankingReport';
   import type { SpecRankingData } from '../models/SpecRankingData';
   import RankingsTimeline from './RankingsTimeline.svelte';
+  import TalentFilterMenu from './talents/TalentFilterMenu.svelte';
+  import type { TalentFilter } from '../models/TalentTree';
+  import {
+    TALENT_URL_PARAM,
+    formatTalentFilter,
+    matchesTalents,
+    parseTalentFilter
+  } from '../talents/talentFilter';
+  import { editionHasTalents } from '../talents/talentTrees';
+  import { getClassSlugForSpec } from '../wowAssets';
 
   export let rankings: SpecRankingData | null = null;
   export let edition = '';
   export let linkedReport: RankingReport | null = null;
   export let bossIconName: string | undefined = undefined;
+  export let bossName: string | undefined = undefined;
   export let initialFilters: RankingFilters | undefined = undefined;
   export let initialSort: RankingSort | undefined = undefined;
   export let loadingMore = false;
@@ -23,6 +34,19 @@
 
   let filters: RankingFilters = emptyFilters();
   let sort: RankingSort = 'rank';
+  let talentFilter: TalentFilter = parseTalentFilter(
+    new URLSearchParams(window.location.search).get(TALENT_URL_PARAM)
+  );
+
+  /** Keeps the talent filter in the shareable URL, as lorrgs does. */
+  function setTalentFilter(next: TalentFilter) {
+    talentFilter = next;
+    const url = new URL(window.location.href);
+    const value = formatTalentFilter(next);
+    if (value) url.searchParams.set(TALENT_URL_PARAM, value);
+    else url.searchParams.delete(TALENT_URL_PARAM);
+    window.history.replaceState(window.history.state, '', url);
+  }
 
   function emptyFilters(): RankingFilters {
     return { region: '', minDuration: '', maxDuration: '', fromDate: '', toDate: '' };
@@ -31,6 +55,7 @@
   function resetFilters() {
     filters = emptyFilters();
     sort = 'rank';
+    setTalentFilter({});
   }
 
   $: if (initialFilters || initialSort) {
@@ -40,7 +65,11 @@
 
   $: apiReports = Array.isArray(rankings?.reports) ? rankings.reports : ([] as RankingReport[]);
   $: filterError = getRankingFilterError(filters);
-  $: visibleReports = selectRankingReports(apiReports, filters, sort);
+  $: talentsShown = editionHasTalents(edition);
+  $: rankedPlayer = apiReports[0]?.players?.[0];
+  $: visibleReports = selectRankingReports(apiReports, filters, sort).filter(
+    ({ report }) => !talentsShown || matchesTalents(report, talentFilter)
+  );
   $: canLoadMore = typeof rankings?.nextOffset === 'number' && !!onLoadMore;
   $: narrowsLoadedRows =
     canLoadMore &&
@@ -50,7 +79,8 @@
         filters.minDuration ||
         filters.maxDuration ||
         filters.fromDate ||
-        filters.toDate
+        filters.toDate ||
+        (talentsShown && Object.keys(talentFilter).length)
       ));
 </script>
 
@@ -139,6 +169,16 @@
           </div>
         </div>
       </fieldset>
+      {#if talentsShown && rankedPlayer?.specSlug}
+        <TalentFilterMenu
+          {edition}
+          specSlug={rankedPlayer.specSlug}
+          classSlug={getClassSlugForSpec(rankedPlayer.specSlug) ?? ''}
+          reports={apiReports}
+          filter={talentFilter}
+          onchange={setTalentFilter}
+        />
+      {/if}
       <label>
         Sort by
         <select bind:value={sort}>
@@ -174,6 +214,7 @@
       {edition}
       bossSlug={rankings?.bossSlug ?? ''}
       {bossIconName}
+      {bossName}
       difficulty={rankings?.difficulty ?? ''}
       specSlug={rankings?.specSlug ?? ''}
       metric={rankings?.metric ?? ''}
@@ -307,7 +348,7 @@
     margin-bottom: 0.6rem;
     border: 0;
     background: transparent;
-    color: #2a4b69;
+    color: var(--rankings-filter-text);
   }
 
   .analytics-filters {
@@ -342,10 +383,5 @@
       opacity: 1;
       transform: translateY(0);
     }
-  }
-
-  :global(.theme-dark) .analytics {
-    background: transparent;
-    color: #c9e4f8;
   }
 </style>

@@ -46,10 +46,10 @@
     gap: 12px;
     max-width: calc(100vw - 40px);
     padding: 10px 14px;
-    border: 1px solid var(--line, #bdc9d4);
+    border: 1px solid var(--line, #c4bdd4);
     border-radius: 6px;
-    background: var(--panel, #f4f6f8);
-    color: var(--text, #182c40);
+    background: var(--panel, #f6f5f7);
+    color: var(--text, #241840);
     box-shadow: 0 4px 18px #0006;
     font-size: 13px;
   }
@@ -71,7 +71,7 @@
     flex-shrink: 0;
     color: inherit;
     background: transparent;
-    border: 1px solid var(--line, #bdc9d4);
+    border: 1px solid var(--line, #c4bdd4);
     border-radius: 3px;
     cursor: pointer;
   }

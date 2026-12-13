@@ -4,6 +4,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Lorrgs.Api.Features.WorldData;
+using Lorrgs.Api.Features.WorldData.GetGameData;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Lorrgs.Api.Tests.Features.WorldData;
@@ -20,7 +22,7 @@ public sealed class WorldDataEndpointTests(ApiEndpointFixture fixture)
         var document = await fixture.Client.GetFromJsonAsync<JsonElement>("/swagger/v1/swagger.json");
         var paths = document.GetProperty("paths");
         var worldDataPaths = paths.EnumerateObject().Where(path => path.Name.StartsWith("/api/WorldData/", StringComparison.Ordinal));
-        Assert.Equal(19, worldDataPaths.Count());
+        Assert.Equal(21, worldDataPaths.Count());
         foreach (var path in worldDataPaths)
         {
             var operation = Assert.Single(path.Value.EnumerateObject()).Value;
@@ -166,10 +168,74 @@ public sealed class WorldDataEndpointTests(ApiEndpointFixture fixture)
     }
 
     [Fact]
-    public async Task KnownEntitiesHaveExplicitEmptySpellCollections()
+    public async Task BossesHaveExplicitEmptySpellCollections()
     {
-        await AssertResponse($"specs/{data.Specs.First().FullNameSlug}/spells", new { spells = Array.Empty<object>() });
         await AssertResponse($"bosses/{data.Bosses.First().NameSlug}/spells", new { spells = Array.Empty<object>() });
+    }
+
+    [Theory]
+    [InlineData("retail", "Trueshot", 120, "hunter")]
+    [InlineData("retail", "Berserking", 180, "racial")]
+    [InlineData("retail", "Power Infusion", 120, "external")]
+    [InlineData("retail", "Light's Potential", 300, "potion")]
+    [InlineData("forever", "Rapid Fire", 300, "hunter")]
+    public async Task SpecSpellsComeFromTheEditionsGameData(string edition, string name, double cooldown, string type)
+    {
+        using var response = await fixture.Client.GetAsync($"/api/WorldData/specs/marksmanship-hunter/spells?edition={edition}");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var spells = (await response.Content.ReadFromJsonAsync<JsonNode>())!["spells"]!.AsArray();
+        var spell = spells.Single(item => (string?)item!["name"] == name)!;
+        Assert.Equal((cooldown, type), ((double)spell["cooldown"]!, (string?)spell["type"]));
+        Assert.DoesNotContain(spells, item => (string?)item!["name"] == "Bestial Wrath");
+    }
+
+    [Fact]
+    public async Task GameDataServesTheEditionsCatalogAndNothingForEditionsWithoutOne()
+    {
+        using var forever = await fixture.Client.GetAsync("/api/WorldData/game-data?edition=forever");
+        Assert.Equal(HttpStatusCode.OK, forever.StatusCode);
+        var catalog = (await forever.Content.ReadFromJsonAsync<JsonNode>())!;
+        Assert.Equal("forever", (string?)catalog["version"]);
+        Assert.Contains(catalog["potions"]!.AsArray(), potion => (string?)potion!["name"] == "Major Frenzy Potion");
+        Assert.NotEmpty(catalog["foods"]!.AsArray());
+        Assert.NotEmpty(catalog["classes"]!.AsArray());
+
+        var missing = GetGameDataEndpoint.Handle("cata", Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance);
+        Assert.IsType<NotFound<ApiErrorResponse>>(missing.Result);
+
+        // Era is not Forever: it has no game data of its own.
+        using var era = await fixture.Client.GetAsync("/api/WorldData/game-data?edition=era");
+        Assert.Equal(HttpStatusCode.NotFound, era.StatusCode);
+    }
+
+    [Fact]
+    public async Task TalentTreesAreServedForEditionsWithThem()
+    {
+        using var retail = await fixture.Client.GetAsync("/api/WorldData/talent-tree?edition=retail&specId=62");
+        Assert.Equal(HttpStatusCode.OK, retail.StatusCode);
+        Assert.Equal("application/json", retail.Content.Headers.ContentType?.MediaType);
+        var tree = (await retail.Content.ReadFromJsonAsync<JsonNode>())!;
+        Assert.Equal(62, (int?)tree["spec_id"]);
+        Assert.NotEmpty(tree["nodes"]!.AsArray());
+
+        using var anniversary = await fixture.Client.GetAsync("/api/WorldData/talent-tree?edition=anniversary&specId=62");
+        Assert.Equal(HttpStatusCode.NotFound, anniversary.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("forever", 254, 3)]  // Forever's three-tab Hunter tree
+    [InlineData("retail", 254, 0)]   // Retail's own Marksmanship tree
+    public async Task RankedSpecsGetTheirEditionsTreeBySlug(string edition, int specId, int tabs)
+    {
+        // Rankings know a spec by slug; their spec id (104) is a different spec's tree id (Guardian Druid).
+        using var response = await fixture.Client.GetAsync($"/api/WorldData/talent-tree?edition={edition}&spec=marksmanship-hunter&specId=104");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var tree = (await response.Content.ReadFromJsonAsync<JsonNode>())!;
+        Assert.Equal(specId, (int?)tree["spec_id"]);
+        Assert.Equal(tabs, tree["tabs"]?.AsArray().Count ?? 0);
+
+        using var unknown = await fixture.Client.GetAsync($"/api/WorldData/talent-tree?edition={edition}&spec=no-such-spec");
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
     }
 
     [Theory]

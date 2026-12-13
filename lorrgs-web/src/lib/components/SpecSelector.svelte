@@ -13,8 +13,10 @@
     specSlug: string;
   }[] = [];
 
-  const roleOrder = ['DPS', 'Healer', 'Tank', 'Other'];
+  const roleOrder = ['Melee', 'Ranged', 'DPS', 'Healer', 'Tank', 'Other'];
   const roleLabel: Record<string, string> = {
+    Melee: 'Melee DPS',
+    Ranged: 'Ranged DPS',
     DPS: 'Damage',
     Healer: 'Healers',
     Tank: 'Tanks',

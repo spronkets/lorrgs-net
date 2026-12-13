@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/sve
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import type { CompRankingData } from '../models/CompRankingData';
 import type { RankingReport } from '../models/RankingReport';
-import { getCompRankingDetails, getReportTimeline } from '../api';
+import { getBossTimeline, getCompRankingDetails, getReportTimeline } from '../api';
 import CompRankingsResults from './CompRankingsResults.svelte';
 
 /** Matches a player row's whole performance label, which spans the output and the coloured parse. */
@@ -386,18 +386,429 @@ it('renders every loaded roster timeline without fetching players separately', a
     expect(within(row).queryAllByRole('button', { name: /Load report/ })).toHaveLength(0)
   );
   expect(getReportTimeline).not.toHaveBeenCalled();
-  for (const name of ['Tanks', 'Healers', 'DPS']) {
+  // melee and ranged damage dealers each get their own group; this comp's are all ranged
+  expect(within(row).queryByRole('heading', { name: 'Melee DPS' })).not.toBeInTheDocument();
+  for (const name of ['Tanks', 'Healers', 'Ranged DPS']) {
     expect(within(row).getByRole('heading', { name })).toBeInTheDocument();
     const group = within(row).getByRole('region', { name });
     expect(group.querySelector('.role-timelines .role-group')).toBeNull();
     expect(group.querySelector('.role-group')?.nextElementSibling).toHaveClass('role-timelines');
-    expect(group.querySelectorAll('.player-row')).toHaveLength(name === 'DPS' ? 3 : 1);
+    expect(group.querySelectorAll('.player-row')).toHaveLength(name === 'Ranged DPS' ? 3 : 1);
   }
   expect(within(row).getByText(performanceLabel('0 DPS (93)'))).toBeInTheDocument();
   expect(within(row).getByText(performanceLabel('0 HPS (88)'))).toBeInTheDocument();
   expect(within(row).queryAllByRole('button', { name: 'Use as boss reference' })).toHaveLength(0);
 });
 
+it('loads no player timelines in an expanded roster until a row is loaded', async () => {
+  const players = [
+    ['Tank', 'tank', 99],
+    ['Healer', 'heal', 98],
+    ['Melee 1', 'mdps', 97],
+    ['Ranged 1', 'rdps', 96],
+    ['Melee 2', 'mdps', 95],
+    ['Ranged 2', 'rdps', 94],
+    ['Melee 3', 'mdps', 93]
+  ] as const;
+  vi.mocked(getCompRankingDetails).mockImplementation(async (summary) => ({
+    ...detail(summary),
+    players: players.map(([name, roleCode, parsePercentile], index) => ({
+      playerId: index + 1,
+      name,
+      classId: 1,
+      specId: 71,
+      specSlug: 'arms-warrior',
+      roleCode,
+      parsePercentile,
+      performance: 0
+    }))
+  }));
+  vi.mocked(getBossTimeline).mockImplementation(async (report) => ({
+    reportCode: report.reportId,
+    fightId: report.fights![0].fightId,
+    name: 'Boss',
+    duration: report.duration,
+    isComplete: true,
+    spells: [],
+    events: [],
+    phases: []
+  }));
+  vi.mocked(getReportTimeline).mockImplementation(async (report) => ({
+    reportCode: report.reportId,
+    fightId: report.fights![0].fightId,
+    sourceId: report.players![0].playerId!,
+    playerName: report.players![0].name,
+    duration: report.duration,
+    isComplete: true,
+    spells: [],
+    events: []
+  }));
+  const { container } = render(CompRankingsResults, {
+    rankings,
+    edition: 'anniversary',
+    worldData: {}
+  });
+  await waitFor(() => expect(getCompRankingDetails).toHaveBeenCalledTimes(3));
+  await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+  // collapsed kills load no timelines
+  expect(getReportTimeline).not.toHaveBeenCalled();
+  const row = container.querySelector('article')!;
+  const details = row.querySelector('details')!;
+  details.open = true;
+  await fireEvent(details, new Event('toggle'));
+  await within(row).findByRole('region', { name: 'Cooldown comparison timelines' });
+  expect(row.querySelectorAll('.player-row')).toHaveLength(players.length);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(getReportTimeline).not.toHaveBeenCalled();
+  await fireEvent.click(within(row).getAllByRole('button', { name: /^Load report/ })[2]);
+  await waitFor(() => expect(getReportTimeline).toHaveBeenCalledTimes(1));
+  expect(vi.mocked(getReportTimeline).mock.calls[0][0].players![0].name).toBe('Melee 1');
+});
+
+it('keeps upstream positions for filtered rows and existing paged links', async () => {
+  const { container } = render(CompRankingsResults, {
+    rankings: { ...rankings, page: 2 },
+    edition: 'anniversary',
+    worldData: {},
+    filters: { roles: ['heal.eq.2'], specs: [], minSeconds: 0, maxSeconds: 0 }
+  });
+  await waitFor(() => expect(container.querySelectorAll('article')).toHaveLength(47));
+  const headings = [...container.querySelectorAll('article > .heading h3')];
+  expect(headings[0].closest('article')).toHaveAttribute('data-position', '54');
+  expect(headings.at(-1)?.closest('article')).toHaveAttribute('data-position', '100');
+  expect(container).not.toHaveTextContent('Rank unavailable');
+});
+
+it('retains all 50 summary rows, inspects exactly top three, and loads only the clicked remaining kill', async () => {
+  const { container } = render(CompRankingsResults, {
+    rankings,
+    edition: 'anniversary',
+    worldData: {}
+  });
+  await waitFor(() => expect(getCompRankingDetails).toHaveBeenCalledTimes(3));
+  await waitFor(() => expect(container.querySelectorAll('article')).toHaveLength(50));
+  expect(screen.queryByRole('button', { name: /Load next/ })).not.toBeInTheDocument();
+  expect(vi.mocked(getCompRankingDetails).mock.calls.map(([report]) => report.reportId)).toEqual([
+    'Report1',
+    'Report2',
+    'Report3'
+  ]);
+  const row = container.querySelectorAll('article')[46];
+  await fireEvent.click(within(row as HTMLElement).getByRole('button', { name: 'Load report' }));
+  await waitFor(() => expect(getCompRankingDetails).toHaveBeenCalledTimes(4));
+  expect(vi.mocked(getCompRankingDetails).mock.calls[3][0].reportId).toBe('Report47');
+  await waitFor(() =>
+    expect(within(row as HTMLElement).getByText(/Roster & cooldown timelines/)).toBeInTheDocument()
+  );
+  expect(container.querySelectorAll('article')).toHaveLength(50);
+});
+
+it('shows a spinner while loading an individual kill and preserves summary raid identity', async () => {
+  const summary = {
+    ...summaries[0],
+    guildName: 'Summary Guild',
+    serverName: 'Summary Realm',
+    serverRegion: 'eu'
+  };
+  let resolve!: (report: RankingReport) => void;
+  vi.mocked(getCompRankingDetails)
+    .mockRejectedValueOnce(new Error('Temporarily unavailable'))
+    .mockImplementationOnce(
+      () =>
+        new Promise((done) => {
+          resolve = done;
+        })
+    );
+  const { container } = render(CompRankingsResults, {
+    rankings: { ...rankings, reports: [summary] },
+    worldData: {},
+    edition: 'anniversary'
+  });
+  await screen.findByText('Temporarily unavailable');
+  expect(container.querySelector('.raid-identity')).toHaveTextContent('Summary Realm EU');
+  await fireEvent.click(screen.getByRole('button', { name: 'Retry loading report' }));
+  const loading = screen.getByRole('button', { name: 'Loading details…' });
+  expect(loading).toBeDisabled();
+  expect(loading.querySelector('.loading-spinner')).toBeInTheDocument();
+  resolve({
+    ...detail(summary),
+    guildName: undefined,
+    serverName: undefined,
+    serverRegion: undefined
+  });
+  await screen.findByText('Roster & cooldown timelines (1 players)');
+  expect(container.querySelector('.raid-identity')).toHaveTextContent('Summary Realm EU');
+  expect(container.querySelector('.loading-spinner')).toBeNull();
+});
+
+it('never backfills top-three nonmatches or excludes pending kills; an individually inspected later match remains visible', async () => {
+  vi.mocked(getCompRankingDetails).mockImplementation(async (summary) =>
+    detail(summary, summary.reportId === 'Report50' ? 2 : 1)
+  );
+  const { container } = render(CompRankingsResults, {
+    rankings,
+    edition: 'anniversary',
+    worldData: {},
+    filters: { roles: ['heal.eq.2'], specs: ['holy-paladin.gte.2'], minSeconds: 0, maxSeconds: 0 }
+  });
+  await waitFor(() => expect(getCompRankingDetails).toHaveBeenCalledTimes(3));
+  await waitFor(() => expect(container.querySelectorAll('article')).toHaveLength(47));
+  expect(container.querySelectorAll('article')).toHaveLength(47);
+  expect(screen.queryByText(/No inspected kills match/)).not.toBeInTheDocument();
+  const last = container.querySelectorAll('article')[46];
+  expect(last).toHaveAttribute('data-position', '50');
+  expect(last.querySelector('.report-name')).toBeNull();
+  await fireEvent.click(within(last as HTMLElement).getByRole('button', { name: 'Load report' }));
+  await within(last as HTMLElement).findByText('Roster & cooldown timelines (1 players)');
+  expect(getCompRankingDetails).toHaveBeenCalledTimes(4);
+  expect(last).toHaveTextContent('Roster & cooldown timelines');
+});
+
+it('retains successful concurrent rows when one request is rate limited and retries only the failure', async () => {
+  vi.mocked(getCompRankingDetails).mockRejectedValueOnce(
+    new Error('Warcraft Logs rate limit reached')
+  );
+  const { container } = render(CompRankingsResults, {
+    rankings,
+    edition: 'anniversary',
+    worldData: {}
+  });
+  await screen.findByText('Warcraft Logs rate limit reached');
+  expect(getCompRankingDetails).toHaveBeenCalledTimes(3);
+  expect(container.querySelectorAll('article')).toHaveLength(50);
+  expect(screen.getAllByText('Roster & cooldown timelines (1 players)')).toHaveLength(2);
+  await fireEvent.click(screen.getByRole('button', { name: 'Retry loading report' }));
+  await waitFor(() => expect(getCompRankingDetails).toHaveBeenCalledTimes(4));
+  await waitFor(() =>
+    expect(screen.getAllByText('Roster & cooldown timelines (1 players)')).toHaveLength(3)
+  );
+  expect(getCompRankingDetails).toHaveBeenCalledTimes(4);
+});
+
+it('aborts all concurrent initial detail requests on unmount', async () => {
+  const pending: ((_report: RankingReport) => void)[] = [];
+  vi.mocked(getCompRankingDetails).mockImplementation(
+    () =>
+      new Promise((done) => {
+        pending.push(done);
+      })
+  );
+  const { unmount } = render(CompRankingsResults, {
+    rankings,
+    edition: 'anniversary',
+    worldData: {}
+  });
+  expect(getCompRankingDetails).toHaveBeenCalledTimes(3);
+  await unmount();
+  for (const [, , , signal] of vi.mocked(getCompRankingDetails).mock.calls)
+    expect(signal?.aborted).toBe(true);
+  pending.forEach((resolve, index) => resolve(detail(summaries[index])));
+  await Promise.resolve();
+  expect(getCompRankingDetails).toHaveBeenCalledTimes(3);
+});
+
+it('forwards refresh only for the requested initial and individual detail requests', async () => {
+  render(CompRankingsResults, { rankings, edition: 'anniversary', worldData: {}, refresh: true });
+  await waitFor(() => expect(getCompRankingDetails).toHaveBeenCalledTimes(3));
+  for (const [, edition, refresh, signal] of vi.mocked(getCompRankingDetails).mock.calls) {
+    expect(edition).toBe('anniversary');
+    expect(refresh).toBe(true);
+    expect(signal).toBeInstanceOf(AbortSignal);
+  }
+});
+
+it('applies inclusive duration bounds and both composition filters to inspected details', async () => {
+  const selectedSummaries = summaries.slice(0, 4).map((summary, index) => ({
+    ...summary,
+    title: `Filtered kill ${index + 1}`,
+    duration: index === 1 ? 180000 : index === 2 ? 220000 : 200000
+  }));
+  vi.mocked(getCompRankingDetails).mockImplementation(async (summary) => {
+    if (summary.reportId === 'Report1' || summary.reportId === 'Report2') {
+      return detail(summary);
+    }
+    return {
+      ...detail(summary),
+      fights: [
+        {
+          ...summary.fights![0],
+          composition: {
+            roles: { tank: 1 },
+            specs: { 'holy-paladin': 1 },
+            classes: { paladin: 1 }
+          }
+        }
+      ]
+    };
+  });
+  const { container } = render(CompRankingsResults, {
+    rankings: { ...rankings, reports: selectedSummaries },
+    edition: 'anniversary',
+    worldData: {},
+    filters: {
+      roles: ['heal.eq.1'],
+      specs: ['holy-paladin.eq.1'],
+      minSeconds: 190,
+      maxSeconds: 210
+    }
+  });
+
+  await waitFor(() => expect(getCompRankingDetails).toHaveBeenCalledTimes(3));
+  await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+  const pendingNonmatch = [...container.querySelectorAll('article')].find(
+    (article) => article.dataset.position === '4'
+  )!;
+  await fireEvent.click(
+    within(pendingNonmatch as HTMLElement).getByRole('button', { name: 'Load report' })
+  );
+  await waitFor(() => expect(getCompRankingDetails).toHaveBeenCalledTimes(4));
+  await waitFor(() => expect(container.querySelectorAll('article')).toHaveLength(1));
+  expect(container.querySelector('article')).toHaveTextContent('Filtered kill 1');
+  expect(container.querySelector('article')).not.toHaveTextContent('Filtered kill 4');
+});
+
+it('derives roster roles from world data and filters the expanded roster', async () => {
+  const summary = summaries[0];
+  vi.mocked(getCompRankingDetails).mockImplementation(async (item) => {
+    const report = detail(item);
+    const makePlayer = (
+      name: string,
+      specSlug: string,
+      parsePercentile?: number,
+      roleCode?: string
+    ) => ({
+      ...report.players![0],
+      name,
+      specSlug,
+      parsePercentile,
+      roleCode,
+      timeline: {
+        reportCode: item.reportId,
+        fightId: item.fights![0].fightId,
+        sourceId: 7,
+        playerName: name,
+        duration: item.duration,
+        isComplete: true,
+        spells: [],
+        events: []
+      }
+    });
+    report.players = [
+      makePlayer('Zed', 'holy-paladin', 90),
+      makePlayer('Ada', 'holy-paladin', 90),
+      makePlayer('No role', 'unknown-spec'),
+      makePlayer('Tank', 'unknown-spec', 95, 'tank')
+    ];
+    report.bossTimeline = {
+      reportCode: report.reportId,
+      fightId: report.fights![0].fightId,
+      name: 'Boss',
+      duration: report.duration,
+      isComplete: true,
+      spells: [],
+      events: [],
+      phases: []
+    };
+    report.fights![0].execution = { rank: 0, best: 0, totalParses: 0, rankPercent: null };
+    report.fights![0].composition = {
+      roles: { heal: 2, tank: 1 },
+      specs: { 'holy-paladin': 2, 'unknown-spec': 2 },
+      classes: { paladin: 2 }
+    };
+    return report;
+  });
+  const { container } = render(CompRankingsResults, {
+    rankings: { ...rankings, reports: [summary] },
+    edition: 'anniversary',
+    worldData: {
+      roles: [
+        { id: 1, code: 'tank', name: 'Tanks' },
+        { id: 2, code: 'heal', name: 'Healers' }
+      ],
+      specs: [
+        {
+          id: 65,
+          nameSlug: 'holy',
+          fullNameSlug: 'holy-paladin',
+          fullName: 'Holy Paladin',
+          classId: 2,
+          roleId: 2
+        }
+      ],
+      classes: [{ id: 2, nameSlug: 'paladin', color: '#f48cba' }]
+    }
+  });
+
+  await screen.findByText('Roster & cooldown timelines (4 players)');
+  const row = container.querySelector('article')!;
+  expect(within(row).getByRole('button', { name: 'All: 4' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  expect(row.querySelector('.composition-heading .roster-filters')).not.toBeNull();
+  const details = row.querySelector('details')!;
+  details.open = true;
+  await fireEvent(details, new Event('toggle'));
+  await within(row).findByRole('region', { name: 'Cooldown comparison timelines' });
+  expect(within(row).getByRole('heading', { name: 'Healers' })).toBeInTheDocument();
+  await fireEvent.click(within(row).getByRole('button', { name: /^Healers:/ }));
+  expect(within(row).getByRole('button', { name: /^Healers:/ })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  expect(within(row).getByRole('region', { name: 'Healers' })).toBeInTheDocument();
+  expect(within(row).getByRole('region', { name: 'Healers' })).toHaveTextContent('Ada');
+  expect(within(row).getByRole('region', { name: 'Healers' })).toHaveTextContent('Zed');
+  const badges = row.querySelectorAll('.specs > button');
+  expect(badges[0]).not.toHaveClass('dimmed');
+  expect(badges[1]).toHaveClass('dimmed');
+  await fireEvent.click(within(row).getByRole('button', { name: 'All: 4' }));
+  expect(row.querySelector('.specs .dimmed')).toBeNull();
+  expect(within(row).getByRole('region', { name: 'Tanks' })).toBeInTheDocument();
+  const holy = within(row).getByRole('button', { name: 'Holy Paladin ×2' });
+  const unknown = within(row).getByRole('button', { name: 'unknown-spec ×2' });
+  await fireEvent.click(holy);
+  expect(holy).toHaveAttribute('aria-pressed', 'true');
+  expect(within(row).getByRole('button', { name: 'All: 4' })).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  );
+  expect(within(row).queryByRole('region', { name: 'Tanks' })).not.toBeInTheDocument();
+  expect(within(row).getByRole('region', { name: 'Healers' })).toHaveTextContent('Ada');
+  expect(unknown).toHaveClass('dimmed');
+  await fireEvent.click(unknown);
+  expect(holy).toHaveAttribute('aria-pressed', 'false');
+  expect(unknown).toHaveAttribute('aria-pressed', 'true');
+  expect(within(row).queryByRole('region', { name: 'Healers' })).not.toBeInTheDocument();
+  expect(within(row).getByRole('region', { name: 'Tanks' })).toBeInTheDocument();
+  await fireEvent.click(unknown);
+  expect(within(row).getByRole('region', { name: 'Healers' })).toBeInTheDocument();
+  await fireEvent.click(holy);
+  await fireEvent.click(within(row).getByRole('button', { name: /^Tanks:/ }));
+  expect(holy).toHaveAttribute('aria-pressed', 'false');
+  expect(within(row).getByRole('region', { name: 'Tanks' })).toBeInTheDocument();
+  await fireEvent.click(holy);
+  expect(within(row).getByRole('button', { name: /^Tanks:/ })).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  );
+  expect(within(row).getByRole('region', { name: 'Healers' })).toBeInTheDocument();
+  await fireEvent.click(within(row).getByRole('button', { name: 'All: 4' }));
+  expect(holy).toHaveAttribute('aria-pressed', 'false');
+  expect(row.querySelector('.specs .dimmed')).toBeNull();
+  expect(within(row).getByRole('region', { name: 'Tanks' })).toBeInTheDocument();
+});
+
+it('explains when a page has no kills to inspect', async () => {
+  render(CompRankingsResults, {
+    rankings: { ...rankings, reports: [], totalCount: 0 },
+    edition: 'anniversary',
+    worldData: {}
+  });
+  expect(
+    await screen.findByText('No inspected kills match these filters on this page.')
+  ).toBeVisible();
+});
 it('keeps upstream positions for filtered rows and existing paged links', async () => {
   const { container } = render(CompRankingsResults, {
     rankings: { ...rankings, page: 2 },

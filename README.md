@@ -18,9 +18,27 @@ cached to reduce external requests.
   wipes without searching rankings.
 - **Shared timelines:** compare player abilities, received effects, boss casts,
   and observed phases; filter spells, zoom, and export MRT or NSRT raid notes.
+- **Talents:** hover a ranked player's name for their talent tree, and filter spec
+  rankings by talents taken or not taken (Retail and WoW Forever).
 - **Tools:** browse World Data or inspect casts with the Rotation Analyzer, including
   phase-aware rotation summaries, role-aware throughput highlights (damage/healing),
-  and cooldown windows.
+  cooldown windows, and a player breakdown: real cooldowns, resources,
+  buffs, consumables, gear and talents, a Survival tab (death recaps, avoidable damage and
+  soaks per encounter, defensives, externals given and received, healthstones), and a
+  Raid tab with these views: Mechanics (avoidable hits per player, deaths, potions
+  and healthstones), Players (a score card per player from deaths, avoidable hits and
+  preparation) and a Timeline of raid events filtered by category and player, all ignoring
+  events after the Nth death if you choose; plus a Preparation audit of every
+  player's preparation (enchants, empty gem sockets, oils, flasks, food, scrolls). Socket
+  counts come from Wowhead's item tooltips, with Retail bonus ids, cached in
+  `Data/cache/item-sockets`; Classic Era and Season of Discovery have no gems. Rule-based
+  marking only appears for encounters with rules: Classic, The Burning Crusade and Mists of
+  Pandaria raids, and the Retail raids in the catalog (not dungeons or Forever's custom bosses).
+- An analysis links the same fight on Warcraft Logs and on lorrgs.io, WoWAnalyzer, Wipefest
+  and ParseForge wherever they support the edition.
+- Spec rankings show popular talent builds, Mythic+ dungeon runs with their keystone level
+  (Midnight seasons 1-2 and The War Within seasons 1-3),
+  and timelines measure time from the pull, the current phase or a mark set on the axis.
 - Share encounter and report selections through URLs.
 
 > **Use timings as a reference.** Another player's cast sequence is not a universal
@@ -227,6 +245,18 @@ registered trademarks of Blizzard Entertainment, Inc. in the U.S. and/or other c
 
 LorrgsNET is not affiliated with or endorsed by lorrgs.io, Warcraft Logs, Wowhead,
 or Blizzard Entertainment. It is not the official hosted Lorrgs service.
+
+## Analyzer resources
+
+These analyzers inform what LorrgsNET's Rotation Analyzer measures and how. Their
+approaches are studied for reference only; no code is copied from them.
+
+- [WoWAnalyzer](https://wowanalyzer.com/): per-spec breakdowns of casts, cooldowns,
+  resources, buffs and consumables.
+- [Wipefest](https://www.wipefest.gg/): raid and player insights per fight, such as
+  avoidable damage, mechanics and consumables.
+- [ParseForge](https://parseforge.gg/): fight analysis of a player's throughput,
+  timeline and preparation.
 
 ## License
 

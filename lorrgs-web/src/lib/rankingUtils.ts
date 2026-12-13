@@ -5,12 +5,14 @@ import type { SpecRankingData } from './models/SpecRankingData';
 import { timelineKey } from './timelineUtils';
 import type { RankingPlayer } from './models/RankingPlayer';
 
-function warcraftLogsHost(edition: string): string {
+export function warcraftLogsHost(edition: string): string {
   return (
     {
       anniversary: 'fresh',
       forever: 'forever',
       mistsofpandaria: 'classic',
+      mop: 'classic',
+      classic_sod: 'sod',
       era: 'vanilla'
     }[edition] ?? 'www'
   );

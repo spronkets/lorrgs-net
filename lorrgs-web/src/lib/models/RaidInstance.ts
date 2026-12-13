@@ -9,4 +9,6 @@ export type RaidInstance = {
   phase: number;
   bosses?: RaidBossOption[];
   isAvailable: boolean;
+  /** The zone's own difficulties (a Mythic+ season's dungeons); absent for the edition's. */
+  difficulties?: { id: number; name: string }[] | null;
 };

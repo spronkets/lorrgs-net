@@ -14,4 +14,8 @@ public interface IReportTimelineService
         bool cacheOnly, CancellationToken cancellationToken);
     Task PopulateFightPhasesAsync(IReadOnlyList<RankingReport> reports, string edition,
         CancellationToken cancellationToken);
+
+    /// <summary>Loads the talents of ranked players that have none yet, for editions with talent trees.</summary>
+    Task PopulateTalentsAsync(IReadOnlyList<RankingReport> reports, string edition,
+        CancellationToken cancellationToken) => Task.CompletedTask;
 }

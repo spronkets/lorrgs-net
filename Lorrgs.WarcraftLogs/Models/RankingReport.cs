@@ -18,6 +18,9 @@ public class RankingReport
     public int Duration { get; set; } // milliseconds
     public string DurationDisplay => RankingHelpers.FormatDuration(Duration);
     public DateTime StartTime { get; set; }
+    /// <summary>Mythic+ runs: the keystone level, affix ids, timer medal and run score; null otherwise.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MythicPlusRun? MythicPlus { get; set; }
     public List<RankingFight> Fights { get; set; } = [];
     public List<RankingPlayer> Players { get; set; } = [];
     /// <summary>A complete timeline available in the API's unexpired file cache.</summary>

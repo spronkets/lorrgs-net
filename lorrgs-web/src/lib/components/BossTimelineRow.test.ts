@@ -20,6 +20,25 @@ beforeEach(() => {
 });
 
 describe('BossTimelineRow', () => {
+  it('names the boss from the catalog until its events load', async () => {
+    let resolve: (timeline: BossTimeline) => void = () => {};
+    vi.mocked(getBossTimeline).mockImplementation(
+      () => new Promise<BossTimeline>((done) => (resolve = done))
+    );
+    const input = props();
+    render(BossTimelineRow, {
+      ...input,
+      bossName: "Algeth'ar Academy",
+      report: {
+        ...input.report,
+        fights: [{ ...input.report.fights![0], name: 'algethar-academy' }]
+      }
+    });
+    expect(screen.getByText("Algeth'ar Academy")).toBeTruthy();
+    expect(screen.queryByText('algethar-academy')).toBeNull();
+    resolve({ ...bossResponse(input.report), name: 'Vexamus' });
+    await waitFor(() => expect(screen.getByText('Vexamus')).toBeTruthy());
+  });
   it('omits the rank column in composition mode so boss and player columns align', () => {
     const input = props();
     const { container } = render(BossTimelineRow, {

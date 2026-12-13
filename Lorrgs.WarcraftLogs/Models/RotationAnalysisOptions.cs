@@ -11,4 +11,9 @@ public sealed record RotationAnalysisOptions
     public int? ItemLevel { get; init; }
     public bool AutoResolveParsePercentile { get; init; }
     public int EventLimit { get; init; } = 5000;
+
+    /// <summary>Also load gear, buffs and resources and build the full player breakdown.</summary>
+    public bool IncludeBreakdown { get; init; }
+    /// <summary>The lorrgs-net edition slug (retail, mop, forever, ...), which picks the game data catalog.</summary>
+    public string? Edition { get; init; }
 }

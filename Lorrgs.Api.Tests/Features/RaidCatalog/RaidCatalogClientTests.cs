@@ -29,6 +29,26 @@ public sealed class RaidCatalogClientTests
     }
 
     [Fact]
+    public async Task TheMythicPlusSeasonHasItsOwnDifficultyAndDungeonEncounters()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"))
+            .Build();
+        var options = new RaidCatalogOptions();
+        configuration.Bind(options);
+        var catalog = await new RaidCatalogClient(NullLogger<RaidCatalogClient>.Instance, Options.Create(options)).GetCatalogAsync();
+        var season = Assert.Single(catalog.Instances["retail"], raid => raid.Slug == "mythic-plus-season-2");
+        Assert.Equal((10, "Mythic+"), (Assert.Single(season.Difficulties!).Id, season.Difficulties![0].Name));
+        Assert.Equal(12993, season.Bosses[0].Id);
+        Assert.Null(Assert.Single(catalog.Instances["retail"], raid => raid.Slug == "midnight-season-2").Difficulties);
+        Assert.Equal([47, 45, 43, 39], catalog.Instances["retail"].Where(raid => raid.Difficulties is not null && raid.Slug != season.Slug).Select(raid => raid.ZoneId));
+        var palace = Assert.Single(catalog.Instances["retail"], raid => raid.Slug == "nerubar-palace");
+        Assert.All(palace.Bosses, boss => Assert.True(boss.Mapped));
+        Assert.Equal((2902, "ulgrax-the-devourer"), (palace.Bosses[0].Id, palace.Bosses[0].Slug));
+        Assert.Equal(33, Assert.Single(catalog.Instances["retail"], raid => raid.Slug == "aberrus").ZoneId);
+    }
+
+    [Fact]
     public async Task AnniversaryZulAmanUsesClassicFreshZoneAndOriginalFinalBoss()
     {
         var configuration = new ConfigurationBuilder()
@@ -167,7 +187,7 @@ public sealed class RaidCatalogClientTests
                     Raids = [new()
                     {
                         Slug = "onyxia", Name = "Onyxia", ZoneId = 3001, Phase = 1,
-                        Bosses = [" ", "ZULPHIX", "Unknown Boss"], EncounterIds = [1, 251084]
+                        Bosses = [" ", "QUEEN ANSUREK", "Unknown Boss"], EncounterIds = [1, 251084]
                     }]
                 }
             ]
@@ -176,7 +196,7 @@ public sealed class RaidCatalogClientTests
 
         var bosses = Assert.Single((await client.GetCatalogAsync()).Instances["forever"]).Bosses;
 
-        Assert.Equal([("ZULPHIX", 251084, true), ("Unknown Boss", 0, false)],
+        Assert.Equal([("QUEEN ANSUREK", 251084, true), ("Unknown Boss", 0, false)],
             bosses.Select(boss => (boss.Name, boss.Id, boss.Mapped)));
         Assert.Equal("unknown-boss", bosses[1].Slug);
     }
@@ -195,7 +215,7 @@ public sealed class RaidCatalogClientTests
                     Raids = [new()
                     {
                         Slug = "zulaman", Name = "Zul'Aman", ZoneId = 1, Phase = 2,
-                        Bosses = ["ZULPHIX", "Unknown Boss", " "]
+                        Bosses = ["QUEEN ANSUREK", "Unknown Boss", " "]
                     }]
                 }
             ]
@@ -216,8 +236,8 @@ public sealed class RaidCatalogClientTests
         Assert.Equal(2, raid.Bosses.Count);
         Assert.True(raid.Bosses[0].Mapped);
         Assert.True(raid.Bosses[0].Id > 0);
-        Assert.Equal("zul-phix", raid.Bosses[0].Slug);
-        Assert.Equal("ZULPHIX", raid.Bosses[0].Name);
+        Assert.Equal("queen-ansurek", raid.Bosses[0].Slug);
+        Assert.Equal("QUEEN ANSUREK", raid.Bosses[0].Name);
         Assert.False(raid.Bosses[1].Mapped);
         Assert.Equal(0, raid.Bosses[1].Id);
         Assert.Equal("unknown-boss", raid.Bosses[1].Slug);

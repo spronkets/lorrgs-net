@@ -1,0 +1,7 @@
+query CharacterFaction($name: String!, $serverSlug: String!, $serverRegion: String!) {
+  characterData {
+    character(name: $name, serverSlug: $serverSlug, serverRegion: $serverRegion) {
+      faction { name }
+    }
+  }
+}

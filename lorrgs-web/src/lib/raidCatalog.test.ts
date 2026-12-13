@@ -216,3 +216,25 @@ describe('raid catalog version mapping', () => {
     expect(getAvailableSpecsForVersion(specs, sampleCatalog, 'Unknown')).toEqual(specs);
   });
 });
+
+describe('zone difficulties', () => {
+  it('uses a Mythic+ season’s own difficulty instead of the edition’s', () => {
+    const season = {
+      zoneId: 55,
+      slug: 'mythic-plus-season-2',
+      name: 'Mythic+ Season 2',
+      edition: 'retail',
+      phase: 2,
+      isAvailable: true,
+      difficulties: [{ id: 10, name: 'Mythic+' }]
+    };
+    expect(getDifficultyOptions(sampleCatalog, 'Retail', season)).toEqual([
+      { value: 10, label: 'Mythic+' }
+    ]);
+    expect(getDefaultDifficultyId(sampleCatalog, 'Retail', season)).toBe(10);
+    expect(
+      getDifficultyOptions(sampleCatalog, 'Retail', { ...season, difficulties: [] })
+    ).toHaveLength(4);
+    expect(getDefaultDifficultyId(sampleCatalog, 'Retail', null)).toBe(5);
+  });
+});

@@ -41,4 +41,11 @@ public class RankingPlayer
     public required string SpecSlug { get; set; }
     public double Performance { get; set; } // DPS or HPS value
     public List<RankingCast> Casts { get; set; } = [];
+
+    /// <summary>
+    /// Talents as node entry id to rank, from the fight's CombatantInfo (Retail and WoW Forever only).
+    /// Null when not loaded, empty when the log has none.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<int, int>? Talents { get; set; }
 }

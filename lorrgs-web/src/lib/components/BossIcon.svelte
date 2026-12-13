@@ -5,7 +5,7 @@
 <script lang="ts">
   import { Skull } from '@lucide/svelte';
   import { detectPortraitColor, portraitArtworkLayout } from '../portraitColor';
-  import { getBossPortraitUrl } from '../bossPortraits';
+  import { GENERIC_BOSS_PORTRAIT, getBossPortraitUrl } from '../bossPortraits';
   import { getWowheadCdnIconUrl } from '../selectionIcons';
 
   type Props = {
@@ -16,10 +16,11 @@
     fallback?: 'wowhead' | 'skull';
   };
 
-  let { slug, iconName, alt = '', size = 30, fallback = 'wowhead' }: Props = $props();
+  // Bosses without a portrait get the skull; 'wowhead' keeps Wowhead's generic boss image instead.
+  let { slug, iconName, alt = '', size = 30, fallback = 'skull' }: Props = $props();
   const gradientId = $props.id();
   const src = $derived(
-    iconName
+    iconName && iconName !== GENERIC_BOSS_PORTRAIT
       ? iconName.startsWith('https://')
         ? iconName
         : iconName.startsWith('ui-ej-')
@@ -27,7 +28,7 @@
           : getWowheadCdnIconUrl(iconName, 'medium')
       : (() => {
           const portrait = getBossPortraitUrl(slug);
-          if (fallback === 'skull' && portrait.endsWith('/boss.gif')) return '';
+          if (fallback === 'skull' && portrait === GENERIC_BOSS_PORTRAIT) return '';
           return portrait;
         })()
   );
@@ -284,10 +285,19 @@
     --boss-accent: #7b8995;
   }
 
+  /* A block, so the skull sits in the middle of its frame rather than on a text baseline. */
   .boss-fallback-icon {
     position: relative;
     z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
     color: #e5e7eb;
     filter: drop-shadow(0 1px 1px #0008);
+  }
+
+  .boss-fallback-icon :global(svg) {
+    display: block;
   }
 </style>

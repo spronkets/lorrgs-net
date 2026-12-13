@@ -19,4 +19,7 @@ public sealed class RaidCatalogRaidSeed
     /// same name, e.g. Classic Onyxia vs. Forever Onyxia).
     /// </summary>
     public int[] EncounterIds { get; set; } = [];
+
+    /// <summary>The zone's own difficulties (a Mythic+ season's dungeons); empty means the edition's.</summary>
+    public List<RaidCatalogDifficultySeed> Difficulties { get; set; } = [];
 }

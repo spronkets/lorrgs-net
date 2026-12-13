@@ -1,5 +1,3 @@
-@use 'sass:color';
-
 $colors: (
   'alliance': #162c57,
   'horde': #8c1616
@@ -20,18 +18,9 @@ $colors: (
   }
 
   @each $faction, $color in $colors {
+    // The theme sets each faction's colour (app.css: --faction-alliance, --faction-horde).
     :global(.faction-name.#{$faction}) {
-      color: $color;
-    }
-
-    @if $faction == 'alliance' {
-      :global(.theme-dark .faction-name.#{$faction}) {
-        color: color.adjust($color, $lightness: 30%, $space: hsl);
-      }
-    } @else if $faction == 'horde' {
-      :global(.theme-dark .faction-name.#{$faction}) {
-        color: color.adjust($color, $lightness: 10%, $space: hsl);
-      }
+      color: var(--faction-#{$faction}, $color);
     }
 
     :global(.faction-name.#{$faction}:not(.no-faction-icon)::before) {

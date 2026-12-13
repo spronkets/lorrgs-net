@@ -26,6 +26,19 @@ public sealed record WclCharacterRankingEntry
     [JsonPropertyName("kill")]
     public bool? Kill { get; init; }
 
+    /// <summary>The keystone level of a Mythic+ run (other content uses it for other brackets).</summary>
+    [JsonPropertyName("bracketData")]
+    public int? BracketData { get; init; }
+
+    [JsonPropertyName("affixes")]
+    public List<int>? Affixes { get; init; }
+
+    [JsonPropertyName("medal")]
+    public string? Medal { get; init; }
+
+    [JsonPropertyName("score")]
+    public double? Score { get; init; }
+
     [JsonPropertyName("report")]
     public WclRankingReportNode? Report { get; init; }
 

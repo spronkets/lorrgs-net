@@ -604,3 +604,55 @@ it('keeps the loaded rankings and offers a retry when Load more fails', async ()
   expect(screen.getAllByText('Player0').length).toBeGreaterThan(0);
   expect(screen.getByRole('button', { name: 'Load more' })).toBeEnabled();
 });
+
+it('offers the role’s ranking metrics, keeps the choice in the URL and hides the picker for one metric', async () => {
+  window.history.replaceState(
+    {},
+    '',
+    '/?edition=Retail&raid=blacktemple&boss=illidan-stormrage&spec=retribution-paladin&difficultyId=4&metric=bossdps'
+  );
+  vi.mocked(getSpecRankings).mockResolvedValue({
+    specSlug: 'retribution-paladin',
+    bossSlug: 'illidan-stormrage',
+    difficulty: 'heroic',
+    metric: 'bossdps',
+    updated: '',
+    isDirty: false,
+    percentile: null,
+    reports: []
+  });
+  const meleeWorldData = {
+    ...worldData,
+    roles: [{ id: 1, name: 'Melee', nameSlug: 'melee', code: 'mdps', color: '#ffffff' }]
+  };
+  render(HomePage, { worldData: meleeWorldData, raidCatalog: retailRaidCatalog });
+  await screen.findByText('vs.');
+
+  const group = screen.getByRole('group', { name: 'Ranking metric' });
+  expect(screen.getByRole('button', { name: /Boss damage/ })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  expect(group.querySelectorAll('button')).toHaveLength(2);
+  expect(getSpecRankings).toHaveBeenCalledWith(
+    'retribution-paladin',
+    'illidan-stormrage',
+    'Heroic',
+    'bossdps',
+    'retail',
+    expect.anything()
+  );
+
+  await fireEvent.click(screen.getByRole('button', { name: /Damage/ }));
+  await waitFor(() => expect(window.location.search).not.toContain('metric='));
+  await waitFor(() =>
+    expect(getSpecRankings).toHaveBeenLastCalledWith(
+      'retribution-paladin',
+      'illidan-stormrage',
+      'Heroic',
+      'dps',
+      'retail',
+      expect.anything()
+    )
+  );
+});

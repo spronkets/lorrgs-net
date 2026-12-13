@@ -4,6 +4,17 @@ namespace Lorrgs.WarcraftLogs.Services;
 
 internal static class TimelineCorrections
 {
+    /// <summary>
+    /// The phases worth showing. A transition in the first second after the pull is noise, except the pull's
+    /// own phase at 0:00; and a fight that never moves between two different phases (a single-phase boss, or a
+    /// wipe before the first transition) shows none.
+    /// </summary>
+    internal static IReadOnlyList<TimelinePhase> ShownPhases(IReadOnlyList<TimelinePhase> phases)
+    {
+        var kept = phases.Where(phase => phase.Timestamp <= 0 || phase.Timestamp >= 1000).ToArray();
+        return kept.Select(phase => phase.Id).Distinct().Count() < 2 ? [] : kept;
+    }
+
     internal static IReadOnlyList<TimelinePhase> CorrectPhases(int encounterId,
         IReadOnlyList<TimelinePhase> phases, IReadOnlyList<TimelineEvent> casts, double duration,
         bool complete)

@@ -56,9 +56,11 @@ export function getEditionIconUrl(
 
 export function getDifficultyOptions(
   catalog: RaidCatalog | null | undefined,
-  version: string
+  version: string,
+  raid?: RaidInstance | null
 ): DifficultyOption[] {
-  return (findEdition(catalog, version)?.difficulties ?? []).map((difficulty) => ({
+  const own = raid?.difficulties?.length ? raid.difficulties : null;
+  return (own ?? findEdition(catalog, version)?.difficulties ?? []).map((difficulty) => ({
     value: difficulty.id,
     label: difficulty.name
   }));
@@ -66,8 +68,10 @@ export function getDifficultyOptions(
 
 export function getDefaultDifficultyId(
   catalog: RaidCatalog | null | undefined,
-  version: string
+  version: string,
+  raid?: RaidInstance | null
 ): number {
+  if (raid?.difficulties?.length) return raid.difficulties[0]!.id;
   const edition = findEdition(catalog, version);
   return edition?.defaultDifficultyId || edition?.difficulties?.[0]?.id || 0;
 }

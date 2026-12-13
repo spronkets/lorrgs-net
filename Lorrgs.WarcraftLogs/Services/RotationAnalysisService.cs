@@ -1,5 +1,8 @@
 using System.Text.Json;
+using Lorrgs.WarcraftLogs.GameData;
 using Lorrgs.WarcraftLogs.Models;
+using Lorrgs.WarcraftLogs.Models.Breakdown;
+using Lorrgs.WarcraftLogs.Services.Breakdown;
 using Microsoft.Extensions.Logging;
 using WclClient = Lorrgs.WarcraftLogs.WarcraftLogsClient;
 
@@ -7,7 +10,10 @@ namespace Lorrgs.WarcraftLogs.Services;
 
 public class RotationAnalysisService(
     ILogger<RotationAnalysisService> logger,
-    WclClient warcraftLogsClient)
+    WclClient warcraftLogsClient,
+    IItemSocketService? itemSockets = null,
+    IItemNameService? itemNames = null,
+    ISpellTooltipService? spellTooltips = null)
 {
     private readonly ILogger<RotationAnalysisService> _logger = logger;
     private readonly WclClient _warcraftLogsClient = warcraftLogsClient;
@@ -23,6 +29,27 @@ public class RotationAnalysisService(
 
     private static readonly string RotationHealingEventsQuery =
             GraphQlResourceLoader.Load("Rotation.RotationHealingEvents.graphql");
+
+    private static readonly string PlayerIncomingQuery =
+            GraphQlResourceLoader.Load("Rotation.PlayerIncoming.graphql");
+    private static readonly string RaidCombatantInfoQuery =
+            GraphQlResourceLoader.Load("Rotation.RaidCombatantInfo.graphql");
+    private static readonly string RaidMechanicsQuery =
+            GraphQlResourceLoader.Load("Rotation.RaidMechanics.graphql");
+    private static readonly string PlayerFactionQuery =
+            GraphQlResourceLoader.Load("Rotation.PlayerFaction.graphql");
+    private static readonly string CharacterFactionQuery =
+            GraphQlResourceLoader.Load("Rotation.CharacterFaction.graphql");
+    private static readonly string RaidRolesQuery =
+            GraphQlResourceLoader.Load("Rotation.RaidRoles.graphql");
+    private static readonly string PlayerCombatantInfoQuery =
+            GraphQlResourceLoader.Load("Rotation.PlayerCombatantInfo.graphql");
+
+    private static readonly string PlayerBuffsQuery =
+            GraphQlResourceLoader.Load("Rotation.PlayerBuffs.graphql");
+
+    private static readonly string PlayerResourcesQuery =
+            GraphQlResourceLoader.Load("Rotation.PlayerResources.graphql");
 
     private static readonly string RotationFightRankingsQuery =
             GraphQlResourceLoader.Load("Rotation.RotationFightRankings.graphql");
@@ -124,6 +151,9 @@ public class RotationAnalysisService(
                 point.Ability = metadataPoint.Name;
             }
         }
+        // Spells with a cast bar log a begin-cast and a cast; only the cast is a use of the ability.
+        var allCastEvents = timeline;
+        timeline = timeline.Where(point => point.EventType != "begincast").ToList();
         var abilitySummary = BuildAbilitySummary(timeline);
         var damageSummary = BuildDamageSummary(damageTimeline, spellMetadata);
         var durationSeconds = Math.Max((fightEnd - fightStart) / 1000.0, 1);
@@ -171,6 +201,14 @@ public class RotationAnalysisService(
             notes.Add($"Phase cast cadence range: {phaseMin} to {phaseMax} casts/min.");
         }
 
+        PlayerBreakdown? breakdown = null;
+        if (request.IncludeBreakdown)
+        {
+            breakdown = await BuildBreakdown(
+                request.ReportCode.Trim(), selectedActor, selectedFight.id, fightStart, fightEnd, eventLimit,
+                allCastEvents, damageTimeline, spellMetadata, request.Edition, report.element, selectedFight.name, roleHint, cancellationToken);
+        }
+
         return new RotationAnalysisResult
         {
             ReportCode = request.ReportCode.Trim(),
@@ -193,7 +231,8 @@ public class RotationAnalysisService(
             RotationTimeline = timeline.Take(200).ToList(),
             Phases = phases,
             PhaseSummaries = phaseSummaries,
-            SpellMetadata = spellMetadata.Values.OrderBy(spell => spell.SpellId).ToList()
+            SpellMetadata = spellMetadata.Values.OrderBy(spell => spell.SpellId).ToList(),
+            Breakdown = breakdown
         };
     }
 
@@ -737,7 +776,9 @@ public class RotationAnalysisService(
                 Timestamp = timestampElement.GetInt64(),
                 Ability = ability,
                 SpellId = abilityId,
-                EventType = item.TryGetProperty("type", out var typeNode) ? typeNode.GetString() : "cast"
+                EventType = item.TryGetProperty("type", out var typeNode) ? typeNode.GetString() : "cast",
+                Resources = ParseClassResources(item),
+                TargetId = item.TryGetProperty("targetID", out var targetNode) && targetNode.ValueKind == JsonValueKind.Number && targetNode.TryGetInt32(out var target) && target > 0 ? target : null
             });
         }
 
@@ -791,10 +832,393 @@ public class RotationAnalysisService(
                 timestampElement.GetInt64(),
                 ability,
                 abilityId,
-                amountNode.GetDouble()));
+                amountNode.GetDouble(),
+                item.TryGetProperty("hitType", out var hitTypeNode) && hitTypeNode.TryGetInt32(out var hitType) ? hitType : 0));
         }
 
         return new RotationDamagePage(timeline, nextPageTimestamp);
+    }
+
+    private async Task<PlayerBreakdown> BuildBreakdown(
+        string reportCode,
+        (int id, string name, string subType, string className) actor,
+        int fightId,
+        long fightStart,
+        long fightEnd,
+        int eventLimit,
+        List<RotationEventPoint> castEvents,
+        List<RotationDamagePoint> hits,
+        IReadOnlyDictionary<int, RotationSpellMetadata> spellMetadata,
+        string? edition,
+        JsonElement metadata,
+        string? encounterName,
+        string? role,
+        CancellationToken cancellationToken)
+    {
+        var combatantInfo = await LoadRawEvents(PlayerCombatantInfoQuery, reportCode, actor.id, fightId, fightStart, fightEnd, 10, cancellationToken);
+        var buffs = await LoadRawEvents(PlayerBuffsQuery, reportCode, actor.id, fightId, fightStart, fightEnd, eventLimit, cancellationToken);
+        var resources = await LoadRawEvents(PlayerResourcesQuery, reportCode, actor.id, fightId, fightStart, fightEnd, eventLimit, cancellationToken);
+        var incoming = await LoadRawEvents(PlayerIncomingQuery, reportCode, actor.id, fightId, fightStart, fightEnd, eventLimit, cancellationToken,
+            IncomingFilter(actor.name));
+        var raid = await LoadRaidCombatantInfo(reportCode, fightId, fightStart, fightEnd, cancellationToken);
+        var info = combatantInfo.FirstOrDefault(item => item.TryGetProperty("gear", out _)) is { ValueKind: JsonValueKind.Object } found ? found : (JsonElement?)null;
+        var expansion = info is { } element && element.TryGetProperty("expansion", out var expansionNode) && expansionNode.ValueKind == JsonValueKind.String
+            ? expansionNode.GetString()
+            : null;
+
+        // The log knows which game it was recorded in; the page's selected edition is only a fallback, so a Forever
+        // log never reads Classic data (or Wowhead's Classic items) because another edition was selected.
+        var logEdition = string.IsNullOrWhiteSpace(expansion) ? edition : expansion;
+        var catalog = GameCatalogs.For(expansion) ?? GameCatalogs.For(edition);
+        var (tanks, abilityNames, specs) = await LoadRaidRoles(reportCode, fightId, fightStart, fightEnd, cancellationToken);
+        var (faction, factionSource) = await LoadFaction(reportCode, actor.id, actor.name, cancellationToken);
+        var className = string.IsNullOrWhiteSpace(actor.className) ? actor.subType : actor.className;
+        var racialTraits = await LoadRacialTraits(logEdition, className, castEvents, cancellationToken);
+        var raidEvents = await LoadOptional(() => LoadRawEvents(RaidMechanicsQuery, reportCode, actor.id, fightId, fightStart, fightEnd, eventLimit, cancellationToken,
+            RaidMechanicsBuilder.Filter(encounterName, RaidMechanicsBuilder.ConsumableIds(abilityNames, catalog))));
+        var sockets = itemSockets is null ? null : await itemSockets.SocketCountsAsync(logEdition,
+            raid.Append(info ?? default).SelectMany(ItemKeys).ToHashSet(), cancellationToken);
+        var names = itemNames is null || info is not { } player ? null : await itemNames.NamesAsync(logEdition, NameLookups(player), cancellationToken);
+
+        return PlayerBreakdownBuilder.Build(new BreakdownInput
+        {
+            FightStart = fightStart,
+            FightEnd = fightEnd,
+            SourceId = actor.id,
+            ClassName = string.IsNullOrWhiteSpace(actor.className) ? actor.subType : actor.className,
+            Casts = castEvents
+                .Where(point => point.SpellId is > 0)
+                .Select(point => new BreakdownCast(point.Timestamp, point.SpellId!.Value, point.Ability, point.EventType ?? "cast", point.Resources) { TargetId = point.TargetId })
+                .ToList(),
+            Hits = hits.Select(hit => new BreakdownHit(
+                hit.Timestamp, hit.SpellId,
+                spellMetadata.TryGetValue(hit.SpellId, out var spell) ? spell.Name : hit.Ability,
+                hit.Amount, hit.HitType)).ToList(),
+            CombatantInfo = info,
+            BuffEvents = buffs,
+            ResourceEvents = resources,
+            Spells = spellMetadata,
+            Catalog = catalog,
+            IncomingEvents = incoming,
+            RaidCombatantInfo = raid,
+            ItemSockets = sockets,
+            ItemNames = names,
+            RaidEvents = raidEvents,
+            RaidTanks = tanks,
+            LogSpecName = specs.GetValueOrDefault(actor.id),
+            LogFaction = faction,
+            LogFactionSource = factionSource,
+            RacialTraits = racialTraits,
+            AbilityNames = abilityNames,
+            ActorNames = ActorNames(metadata),
+            Players = PlayerActors(metadata),
+            EncounterName = encounterName,
+            Role = role,
+            Edition = logEdition
+        });
+    }
+
+    private async Task<List<JsonElement>?> LoadOptional(Func<Task<List<JsonElement>>> load)
+    {
+        try
+        {
+            return await load();
+        }
+        catch (WarcraftLogsGraphQlException)
+        {
+            _logger.LogWarning("Raid mechanics events could not be loaded");
+            return null;
+        }
+    }
+
+    /// <summary>The fight's tanks and each player's spec (from the report's player details), and the report's ability names.</summary>
+    private async Task<(HashSet<int> Tanks, Dictionary<int, string> Abilities, Dictionary<int, string> Specs)> LoadRaidRoles(
+        string reportCode, int fightId, long fightStart, long fightEnd, CancellationToken cancellationToken)
+    {
+        var tanks = new HashSet<int>();
+        var abilities = new Dictionary<int, string>();
+        var specs = new Dictionary<int, string>();
+        try
+        {
+            var payload = await _warcraftLogsClient.QueryGraphQLAsync(RaidRolesQuery,
+                new { code = reportCode, startTime = fightStart, endTime = fightEnd, fightIds = new[] { fightId } },
+                cancellationToken: cancellationToken);
+            if (!payload.TryGetProperty("reportData", out var reportData) || !reportData.TryGetProperty("report", out var report))
+                return (tanks, abilities, specs);
+            if (report.TryGetProperty("playerDetails", out var details) && details.ValueKind == JsonValueKind.Object &&
+                details.TryGetProperty("data", out var data) && data.TryGetProperty("playerDetails", out var players) &&
+                players.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var role in players.EnumerateObject())
+                {
+                    if (role.Value.ValueKind != JsonValueKind.Array) continue;
+                    foreach (var player in role.Value.EnumerateArray())
+                    {
+                        if (!player.TryGetProperty("id", out var id) || !id.TryGetInt32(out var playerId)) continue;
+                        if (role.Name == "tanks") tanks.Add(playerId);
+                        if (FirstSpec(player) is { } spec) specs.TryAdd(playerId, spec);
+                    }
+                }
+            }
+            if (report.TryGetProperty("masterData", out var master) && master.TryGetProperty("abilities", out var list) && list.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var ability in list.EnumerateArray())
+                    if (ability.TryGetProperty("gameID", out var id) && id.TryGetInt32(out var gameId) &&
+                        ability.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String)
+                        abilities.TryAdd(gameId, name.GetString()!);
+            }
+        }
+        catch (WarcraftLogsGraphQlException)
+        {
+            _logger.LogWarning("Raid roles could not be loaded");
+        }
+        return (tanks, abilities, specs);
+    }
+
+    /// <summary>
+    /// The player's faction: their character's on Warcraft Logs (found by name, the server the log gives them and the
+    /// guild's region), else the faction of the guild that logged the report. Source is "character" or "guild".
+    /// Optional: a failed lookup leaves the faction unknown.
+    /// </summary>
+    private async Task<(string? Faction, string? Source)> LoadFaction(
+        string reportCode, int actorId, string actorName, CancellationToken cancellationToken)
+    {
+        string? guildFaction = null;
+        try
+        {
+            var payload = await _warcraftLogsClient.QueryGraphQLAsync(PlayerFactionQuery, new { code = reportCode },
+                cancellationToken: cancellationToken);
+            if (!payload.TryGetProperty("reportData", out var reportData) || !reportData.TryGetProperty("report", out var report) ||
+                report.ValueKind != JsonValueKind.Object)
+                return (null, null);
+            var guild = report.TryGetProperty("guild", out var guildNode) && guildNode.ValueKind == JsonValueKind.Object ? guildNode : default;
+            guildFaction = guild.ValueKind == JsonValueKind.Object && guild.TryGetProperty("faction", out var factionNode) &&
+                factionNode.ValueKind == JsonValueKind.Object && factionNode.TryGetProperty("name", out var factionName) &&
+                factionName.ValueKind == JsonValueKind.String
+                ? Racials.FactionName(factionName.GetString())
+                : null;
+            var region = guild.ValueKind == JsonValueKind.Object && guild.TryGetProperty("server", out var server) &&
+                server.ValueKind == JsonValueKind.Object && server.TryGetProperty("region", out var regionNode) &&
+                regionNode.ValueKind == JsonValueKind.Object && regionNode.TryGetProperty("slug", out var slug) &&
+                slug.ValueKind == JsonValueKind.String
+                ? slug.GetString()
+                : null;
+            var serverName = report.TryGetProperty("masterData", out var master) && master.ValueKind == JsonValueKind.Object &&
+                master.TryGetProperty("actors", out var actors) && actors.ValueKind == JsonValueKind.Array
+                ? actors.EnumerateArray()
+                    .Where(entry => entry.TryGetProperty("id", out var id) && id.TryGetInt32(out var value) && value == actorId)
+                    .Select(entry => entry.TryGetProperty("server", out var name) && name.ValueKind == JsonValueKind.String ? name.GetString() : null)
+                    .FirstOrDefault()
+                : null;
+            if (!string.IsNullOrWhiteSpace(region) && ServerSlug(serverName) is { } serverSlug)
+            {
+                var character = await _warcraftLogsClient.QueryGraphQLAsync(CharacterFactionQuery,
+                    new { name = actorName, serverSlug, serverRegion = region },
+                    cancellationToken: cancellationToken);
+                if (character.TryGetProperty("characterData", out var data) && data.ValueKind == JsonValueKind.Object &&
+                    data.TryGetProperty("character", out var found) && found.ValueKind == JsonValueKind.Object &&
+                    found.TryGetProperty("faction", out var faction) && faction.ValueKind == JsonValueKind.Object &&
+                    faction.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String &&
+                    Racials.FactionName(name.GetString()) is { } characterFaction)
+                    return (characterFaction, "character");
+            }
+        }
+        catch (WarcraftLogsGraphQlException)
+        {
+            _logger.LogWarning("The player's faction could not be loaded");
+        }
+        return guildFaction is null ? (null, null) : (guildFaction, "guild");
+    }
+
+    /// <summary>Warcraft Logs' slug for a server name: "Mal'Ganis" is "malganis", "Burning Blade" is "burning-blade".</summary>
+    internal static string? ServerSlug(string? server)
+    {
+        var words = new string((server ?? "").ToLowerInvariant().Where(c => c != '\'' && c != '\u2019').Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray())
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length == 0 ? null : string.Join('-', words);
+    }
+
+    /// <summary>
+    /// The player's racial traits, when a racial they cast tells their race: the race's list in the edition, or else the
+    /// racials they cast, each with Wowhead's name, icon and description (left out when the tooltip can't be read).
+    /// </summary>
+    private async Task<IReadOnlyList<RacialTraitInfo>> LoadRacialTraits(
+        string? edition, string? className, IReadOnlyList<RotationEventPoint> casts, CancellationToken cancellationToken)
+    {
+        var playerCasts = casts.Where(cast => cast.EventType is null or "cast").ToList();
+        if (Racials.FromAbilities(playerCasts.Select(cast => cast.Ability)) is not { } racial) return [];
+        var traits = RacialTraits.For(edition, racial.Racial.Race, className);
+        var ids = traits.Count > 0
+            ? traits.Select(trait => trait.SpellId).ToList()
+            : playerCasts.Where(cast => Racials.ForAbility(cast.Ability) is not null && cast.SpellId is > 0)
+                .Select(cast => cast.SpellId!.Value).Distinct().ToList();
+        if (ids.Count == 0) return [];
+        IReadOnlyDictionary<int, SpellTooltip> tooltips = new Dictionary<int, SpellTooltip>();
+        if (spellTooltips is not null)
+        {
+            try
+            {
+                tooltips = await spellTooltips.TooltipsAsync(edition, ids, cancellationToken);
+            }
+            catch (HttpRequestException)
+            {
+                _logger.LogWarning("Racial trait tooltips could not be loaded");
+            }
+        }
+        return ids.Select(id => tooltips.TryGetValue(id, out var spell)
+                ? new RacialTraitInfo(id, spell.Name, spell.Icon, spell.Description, spell.Cooldown)
+                : new RacialTraitInfo(id, traits.FirstOrDefault(trait => trait.SpellId == id)?.Name
+                    ?? playerCasts.First(cast => cast.SpellId == id).Ability, null, null, null))
+            .ToList();
+    }
+
+    /// <summary>A player details entry's first spec: specs are listed as names or as objects with a <c>spec</c>.</summary>
+    internal static string? FirstSpec(JsonElement player)
+    {
+        if (!player.TryGetProperty("specs", out var specs) || specs.ValueKind != JsonValueKind.Array) return null;
+        foreach (var spec in specs.EnumerateArray())
+        {
+            var name = spec.ValueKind == JsonValueKind.String ? spec.GetString()
+                : spec.ValueKind == JsonValueKind.Object && spec.TryGetProperty("spec", out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()
+                : null;
+            if (!string.IsNullOrWhiteSpace(name)) return name;
+        }
+        return null;
+    }
+
+    /// <summary>Each of the player's items with its permanent enchant, plus the weapons again with their temporary one.</summary>
+    private static List<ItemNameLookup> NameLookups(JsonElement info) =>
+        info.TryGetProperty("gear", out var gear) && gear.ValueKind == JsonValueKind.Array
+            ? gear.EnumerateArray()
+                .Select(item => (Id: PositiveInt(item, "id"), Permanent: PositiveInt(item, "permanentEnchant"), Temporary: PositiveInt(item, "temporaryEnchant")))
+                .Where(item => item.Id is not null)
+                .SelectMany(item => item.Temporary is null
+                    ? [new ItemNameLookup(item.Id!.Value, item.Permanent)]
+                    : new[] { new ItemNameLookup(item.Id!.Value, item.Permanent), new ItemNameLookup(item.Id!.Value, item.Temporary) })
+                .ToList()
+            : [];
+
+    private static int? PositiveInt(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var node) && node.ValueKind == JsonValueKind.Number && node.TryGetInt32(out var value) && value > 0 ? value : null;
+
+    private static IEnumerable<string> ItemKeys(JsonElement info) =>
+        info.ValueKind == JsonValueKind.Object && info.TryGetProperty("gear", out var gear) && gear.ValueKind == JsonValueKind.Array
+            ? gear.EnumerateArray().Select(ItemSocketKey.Of).OfType<string>()
+            : [];
+
+    /// <summary>Every raid member's CombatantInfo for the fight, for the raid audit; empty when it can't be loaded.</summary>
+    private async Task<List<JsonElement>> LoadRaidCombatantInfo(
+        string reportCode, int fightId, long fightStart, long fightEnd, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var payload = await _warcraftLogsClient.QueryGraphQLAsync(RaidCombatantInfoQuery,
+                new { code = reportCode, startTime = fightStart, endTime = fightEnd, fightIds = new[] { fightId } },
+                cancellationToken: cancellationToken);
+            return payload.TryGetProperty("reportData", out var reportData) && reportData.TryGetProperty("report", out var report) &&
+                report.TryGetProperty("events", out var events) && events.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Array
+                ? data.EnumerateArray().Select(item => item.Clone()).ToList()
+                : [];
+        }
+        catch (WarcraftLogsGraphQlException)
+        {
+            _logger.LogWarning("Raid combatant info could not be loaded");
+            return [];
+        }
+    }
+
+    /// <summary>
+    /// Damage, heals and deaths on the player. Warcraft Logs ignores targetID and target.id for all-event queries,
+    /// so the player is matched by name.
+    /// </summary>
+    internal static string IncomingFilter(string playerName)
+    {
+        var escaped = playerName.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("'", "\\'", StringComparison.Ordinal);
+        return $"target.name = '{escaped}' and type in ('damage', 'heal', 'death')";
+    }
+
+    /// <summary>Names of the report's players, NPCs and pets by actor id.</summary>
+    internal static Dictionary<int, string> ActorNames(JsonElement metadata)
+    {
+        var names = new Dictionary<int, string>();
+        if (!metadata.TryGetProperty("masterData", out var master) || master.ValueKind != JsonValueKind.Object) return names;
+        foreach (var list in new[] { "actors", "npcs", "pets" })
+        {
+            if (!master.TryGetProperty(list, out var actors) || actors.ValueKind != JsonValueKind.Array) continue;
+            foreach (var actor in actors.EnumerateArray())
+            {
+                if (actor.TryGetProperty("id", out var id) && id.TryGetInt32(out var actorId) &&
+                    actor.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String)
+                    names.TryAdd(actorId, name.GetString()!);
+            }
+        }
+        return names;
+    }
+
+    /// <summary>The report's players by actor id, with their class.</summary>
+    internal static Dictionary<int, (string Name, string? ClassName)> PlayerActors(JsonElement metadata)
+    {
+        var players = new Dictionary<int, (string Name, string? ClassName)>();
+        if (!metadata.TryGetProperty("masterData", out var master) || !master.TryGetProperty("actors", out var actors) ||
+            actors.ValueKind != JsonValueKind.Array) return players;
+        foreach (var actor in actors.EnumerateArray())
+        {
+            if (actor.TryGetProperty("id", out var id) && id.TryGetInt32(out var actorId) &&
+                actor.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String)
+                players.TryAdd(actorId, (name.GetString()!, actor.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String ? type.GetString() : null));
+        }
+        return players;
+    }
+
+    /// <summary>Loads every page of one kind of event for the player, kept as raw JSON.</summary>
+    private async Task<List<JsonElement>> LoadRawEvents(
+        string query, string reportCode, int sourceId, int fightId, long fightStart, long fightEnd, int limit, CancellationToken cancellationToken,
+        string? filter = null)
+    {
+        var events = new List<JsonElement>();
+        var pageStart = fightStart;
+        while (pageStart < fightEnd)
+        {
+            var payload = await _warcraftLogsClient.QueryGraphQLAsync(
+                query,
+                filter is null
+                    ? new { code = reportCode, startTime = pageStart, endTime = fightEnd, sourceId, fightIds = new[] { fightId }, limit }
+                    : (object)new { code = reportCode, startTime = pageStart, endTime = fightEnd, fightIds = new[] { fightId }, limit, filter },
+                cancellationToken: cancellationToken);
+            if (!payload.TryGetProperty("reportData", out var reportData) ||
+                !reportData.TryGetProperty("report", out var report) ||
+                !report.TryGetProperty("events", out var eventsNode) ||
+                !eventsNode.TryGetProperty("data", out var data) ||
+                data.ValueKind != JsonValueKind.Array)
+            {
+                break;
+            }
+            events.AddRange(data.EnumerateArray().Select(item => item.Clone()));
+            if (!eventsNode.TryGetProperty("nextPageTimestamp", out var next) ||
+                next.ValueKind != JsonValueKind.Number ||
+                next.GetDouble() <= pageStart)
+            {
+                break;
+            }
+            pageStart = (long)Math.Ceiling(next.GetDouble());
+        }
+        return events;
+    }
+
+    private static List<ClassResource> ParseClassResources(JsonElement item)
+    {
+        if (!item.TryGetProperty("classResources", out var resources) || resources.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+        return resources.EnumerateArray()
+            .Where(resource => resource.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.Number)
+            .Select(resource => new ClassResource(
+                resource.GetProperty("type").GetInt32(),
+                PlayerBreakdownBuilder.Number(resource, "amount") ?? 0,
+                PlayerBreakdownBuilder.Number(resource, "max") ?? 0,
+                PlayerBreakdownBuilder.Number(resource, "cost") ?? 0))
+            .ToList();
     }
 
     private async Task<int?> LoadParsePercentile(
@@ -917,6 +1341,16 @@ public class RotationAnalysisService(
         return parse;
     }
 
+    /// <summary>A player actor's class: its subType ("Hunter"), or its type where that names the class instead of "Player".</summary>
+    internal static string ActorClass(JsonElement actor)
+    {
+        static string? Text(JsonElement element, string name) =>
+            element.TryGetProperty(name, out var node) && node.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(node.GetString()) ? node.GetString()!.Trim() : null;
+        var type = Text(actor, "type");
+        var isKind = type is null || type.Equals("Player", StringComparison.OrdinalIgnoreCase) || type.Equals("NPC", StringComparison.OrdinalIgnoreCase) || type.Equals("Pet", StringComparison.OrdinalIgnoreCase);
+        return (isKind ? Text(actor, "subType") : type) ?? string.Empty;
+    }
+
     private static (int id, string name, string subType, string className) ResolveActor(JsonReport report, int? sourceId, string? playerName)
     {
         if (!report.element.TryGetProperty("masterData", out var masterData) ||
@@ -933,7 +1367,8 @@ public class RotationAnalysisService(
                 Id = actor.GetProperty("id").GetInt32(),
                 Name = actor.GetProperty("name").GetString() ?? string.Empty,
                 SubType = actor.TryGetProperty("subType", out var subTypeNode) ? subTypeNode.GetString() ?? "Unknown" : "Unknown",
-                ClassName = actor.TryGetProperty("type", out var classNode) ? classNode.GetString() ?? string.Empty : string.Empty
+                // Warcraft Logs gives a player's class as subType (type is "Player"); some payloads give it as type
+                ClassName = ActorClass(actor)
             })
             .ToList();
 
@@ -986,7 +1421,7 @@ public class RotationAnalysisService(
                 Kill = fight.TryGetProperty("kill", out var killNode) &&
                     (killNode.ValueKind == JsonValueKind.True || killNode.ValueKind == JsonValueKind.False) &&
                     killNode.GetBoolean(),
-                Phases = ObservedPhases(fight)
+                Phases = TimelineCorrections.ShownPhases(ObservedPhases(fight))
             })
             .Where(fight => fight.End > fight.Start)
             .ToList();
@@ -1076,5 +1511,5 @@ public class RotationAnalysisService(
     private readonly record struct JsonReport(JsonElement element);
     private readonly record struct RotationEventPage(List<RotationEventPoint> Events, double? NextPageTimestamp);
     private readonly record struct RotationDamagePage(List<RotationDamagePoint> Events, double? NextPageTimestamp);
-    private readonly record struct RotationDamagePoint(long Timestamp, string Ability, int SpellId, double Amount);
+    private readonly record struct RotationDamagePoint(long Timestamp, string Ability, int SpellId, double Amount, int HitType = 0);
 }

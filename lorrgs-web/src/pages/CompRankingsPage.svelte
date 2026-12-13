@@ -622,6 +622,7 @@
         {worldData}
         edition={getApiEditionSlug(raidCatalog, selectedVersion)}
         bossIconName={boss?.iconName}
+        bossName={boss?.name}
         filters={appliedFilters}
         refresh={detailRefresh}
       />
@@ -665,7 +666,7 @@
     padding: 0.35rem 0;
     border: 0;
     background: transparent;
-    color: #2a4b69;
+    color: #3d2a69;
   }
   .analytics-filters {
     display: flex;
@@ -827,8 +828,8 @@
   }
 
   :global(.theme-dark) :global(button.comp-rankings-page-button) {
-    background: #243447;
-    color: #e6edf5;
+    background: #2e2447;
+    color: #ebe6f5;
   }
   @media (max-width: 600px) {
     .encounter-heading {

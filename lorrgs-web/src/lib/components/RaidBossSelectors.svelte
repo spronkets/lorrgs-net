@@ -137,18 +137,18 @@
   }
 
   option:checked {
-    background: #d5e8f8;
-    color: #15334f;
+    background: #e5e1ec;
+    color: #26154f;
   }
 
   :global(.theme-dark) option {
-    background: #13283d;
-    color: #d5e8f8;
+    background: #25212f;
+    color: #ffffff;
   }
 
   :global(.theme-dark) option:checked {
-    background: #1f3f5f;
-    color: #eef8ff;
+    background: #3a344a;
+    color: #f3eeff;
   }
 
   @media (max-width: 700px) {

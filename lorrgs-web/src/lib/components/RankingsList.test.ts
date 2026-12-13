@@ -228,3 +228,39 @@ describe('load more', () => {
     expect(screen.queryByText(/loaded so far/)).not.toBeInTheDocument();
   });
 });
+
+describe('talent filter', () => {
+  const withTalents: SpecRankingData = {
+    ...rankings,
+    reports: [
+      {
+        ...rankings.reports[0],
+        players: [{ ...rankings.reports[0].players![0], talents: { 11: 1 } }]
+      },
+      {
+        ...rankings.reports[1],
+        players: [{ ...rankings.reports[1].players![0], talents: { 22: 1 } }]
+      }
+    ]
+  };
+
+  it('shows only players with the talents in the URL and keeps changes in the URL', async () => {
+    window.history.replaceState({}, '', '/?talents=11');
+    const { container } = render(RankingsList, { rankings: withTalents, edition: 'retail' });
+    expect(screen.getByRole('button', { name: 'Talents (1)' })).toBeInTheDocument();
+    expect(container.querySelectorAll('.player-row')).toHaveLength(1);
+    expect(screen.getByText('Alice')).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
+    expect(window.location.search).toBe('');
+    expect(container.querySelectorAll('.player-row')).toHaveLength(2);
+  });
+
+  it('is offered only for editions with talent trees', () => {
+    window.history.replaceState({}, '', '/?talents=11');
+    const { container } = render(RankingsList, { rankings: withTalents, edition: 'anniversary' });
+    expect(screen.queryByRole('button', { name: /^Talents/ })).not.toBeInTheDocument();
+    expect(container.querySelectorAll('.player-row')).toHaveLength(2);
+    window.history.replaceState({}, '', '/');
+  });
+});

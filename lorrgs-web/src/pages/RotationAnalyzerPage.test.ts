@@ -1,15 +1,27 @@
-import * as WorldDataApi from '../lib/worldDataApi';
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as API from '../lib/api';
 import RotationAnalyzerPage from './RotationAnalyzerPage.svelte';
+import { breakdownFixture } from '../lib/testing/breakdownFixture';
+
+vi.mock('chart.js', () => ({
+  Chart: class {
+    static register() {}
+    destroy() {}
+  },
+  Filler: {},
+  Legend: {},
+  LineController: {},
+  LineElement: {},
+  LinearScale: {},
+  PointElement: {},
+  Tooltip: {}
+}));
 
 vi.mock('../lib/api', () => ({
   lookupReport: vi.fn(),
   analyzeRotation: vi.fn()
 }));
-
-vi.mock('../lib/worldDataApi', () => ({ getSpell: vi.fn() }));
 
 beforeEach(() => {
   vi.mocked(API.analyzeRotation).mockResolvedValue({ notes: [], abilitySummary: [] });
@@ -61,9 +73,9 @@ describe('ranking to rotation player selection', () => {
   });
 });
 
-it('validates manual lookup and analysis inputs, then renders resolved and fallback spell names', async () => {
+it('validates manual lookup and analysis inputs, then shows the player breakdown', async () => {
   window.history.replaceState({}, '', '/');
-  const { container } = render(RotationAnalyzerPage);
+  render(RotationAnalyzerPage, { edition: 'forever' });
 
   await fireEvent.click(screen.getByRole('button', { name: 'Lookup Report' }));
   expect(await screen.findByText('Enter a Warcraft Logs report code first.')).toBeInTheDocument();
@@ -79,63 +91,62 @@ it('validates manual lookup and analysis inputs, then renders resolved and fallb
           { id: 3, name: 'Boss' },
           { id: 4, name: 'Second Boss' }
         ],
-        masterData: { actors: [{ id: 8, name: 'Alice', subType: 'Paladin' }] }
+        masterData: { actors: [{ id: 8, name: 'Alice', subType: 'Hunter' }] }
       }
     }
   });
   await fireEvent.click(screen.getByRole('button', { name: 'Lookup Report' }));
   await fireEvent.click(await screen.findByRole('button', { name: 'Fight' }));
-  const secondBossOption = await screen.findByRole('option', { name: 'Second Boss (ID 4)' });
-  expect(secondBossOption).toBeInTheDocument();
-  await fireEvent.click(secondBossOption);
+  await fireEvent.click(await screen.findByRole('option', { name: 'Second Boss (ID 4)' }));
   expect(API.lookupReport).toHaveBeenCalledWith('ReportB');
 
   await fireEvent.change(screen.getByLabelText('Player'), { target: { value: '8' } });
   vi.mocked(API.analyzeRotation).mockResolvedValue({
-    verdict: 'Good',
-    score: 90,
     playerName: 'Alice',
-    roleHint: 'Healer',
-    specHint: 'Holy',
+    roleHint: 'dps',
+    specHint: 'Hunter',
     fightName: 'Second Boss',
-    castsPerMinute: 12,
-    notes: ['Strong cooldown coverage'],
-    abilitySummary: [
-      {
-        spellId: 123,
-        ability: 'Spell:123',
-        castCount: 2,
-        sharePercent: 50,
-        medianIntervalSeconds: 30
-      },
-      { ability: 'Spell:456', castCount: 1, sharePercent: 25, medianIntervalSeconds: 0 },
-      { ability: 'Auto Attack', castCount: 1, sharePercent: 25, medianIntervalSeconds: null },
-      { ability: 42, castCount: 0, sharePercent: 0, medianIntervalSeconds: null }
-    ]
+    fightDurationSeconds: 125,
+    parsePercentile: 99,
+    breakdown: {
+      ...breakdownFixture(),
+      character: {
+        ...breakdownFixture().character!,
+        specName: 'Beast Mastery',
+        race: 'Orc',
+        raceAbility: 'Blood Fury',
+        faction: 'Horde',
+        factionSource: 'racial'
+      }
+    }
   });
-  vi.mocked(WorldDataApi.getSpell).mockRejectedValue(new Error('spell unavailable'));
-
   await fireEvent.click(screen.getByRole('button', { name: 'Analyze Rotation' }));
-  await waitFor(() => expect(WorldDataApi.getSpell).toHaveBeenCalledWith(123, 'retail'));
-  await waitFor(() => expect(container.querySelector('.table')).toHaveTextContent('Spell 123'));
-  expect(screen.getByText('Spell 123 (#123)')).toBeInTheDocument();
-  expect(screen.getByText('Spell 456 (#456)')).toBeInTheDocument();
-  expect(screen.getByText('Auto Attack')).toBeInTheDocument();
-  expect(screen.getByText('Unknown')).toBeInTheDocument();
-  expect(screen.getByText('30.0s')).toBeInTheDocument();
-  expect(screen.getAllByText('N/A')).toHaveLength(3);
-  expect(screen.getByText('Strong cooldown coverage')).toBeInTheDocument();
-  expect(API.analyzeRotation).toHaveBeenCalledWith({
-    reportCode: 'ReportB',
-    fightId: 4,
-    sourceId: 8,
-    parsePercentile: null,
-    itemLevel: null,
-    autoResolveParsePercentile: true,
-    eventLimit: 5000
-  });
-  expect(WorldDataApi.getSpell).toHaveBeenCalledTimes(2);
-  expect(container.querySelector('.table')).toBeInTheDocument();
+
+  expect(await screen.findByRole('heading', { name: 'Alice' })).toBeInTheDocument();
+  const identity = screen.getByRole('heading', { name: 'Alice' }).nextElementSibling!;
+  expect(identity.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+    'Beast Mastery Hunter · Orc · Horde · Second Boss · 2:05'
+  );
+  expect(within(identity as HTMLElement).getByText('Horde')).toHaveClass('faction-name', 'horde');
+  expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByText('Parse').previousElementSibling).toHaveTextContent('99');
+  expect(screen.getByRole('link', { name: 'Warcraft Logs' })).toHaveAttribute(
+    'href',
+    'https://forever.warcraftlogs.com/reports/ReportB#fight=4&source=8'
+  );
+  expect(screen.getByRole('link', { name: 'lorrgs.io' })).toHaveAttribute(
+    'href',
+    'https://lorrgs.io/user_report?report_id=ReportB'
+  );
+  expect(screen.queryByRole('link', { name: 'WoWAnalyzer' })).not.toBeInTheDocument();
+  expect(API.analyzeRotation).toHaveBeenCalledWith(
+    expect.objectContaining({
+      reportCode: 'ReportB',
+      fightId: 4,
+      sourceId: 8,
+      includeBreakdown: true
+    })
+  );
 });
 
 it('handles lookup failures and reports an empty report without attempting analysis', async () => {
@@ -156,7 +167,7 @@ it('handles lookup failures and reports an empty report without attempting analy
   expect(API.analyzeRotation).not.toHaveBeenCalled();
 });
 
-it('resolves linked actors by explicit ID, applies query filters, and falls back when spell metadata has no name', async () => {
+it('resolves linked actors by explicit ID, applies query filters, and explains a missing breakdown', async () => {
   window.history.replaceState(
     {},
     '',
@@ -167,20 +178,18 @@ it('resolves linked actors by explicit ID, applies query filters, and falls back
     { id: 8, name: 'Alice' }
   ]);
   vi.mocked(API.analyzeRotation).mockResolvedValue({
-    verdict: 'Review',
-    score: 70,
     playerName: 'Alice',
-    roleHint: 'Damage',
-    specHint: 'Retribution',
+    roleHint: 'healer',
+    specHint: 'Holy',
     fightName: 'Boss',
-    castsPerMinute: 8,
-    abilitySummary: [{ spellId: 901, castCount: 1, sharePercent: 100 }]
+    fightDurationSeconds: 60
   });
-  vi.mocked(WorldDataApi.getSpell).mockResolvedValue({ id: 901, name: '', icon: '', type: '' });
 
   render(RotationAnalyzerPage);
 
-  expect(await screen.findByText(/#901/)).toBeInTheDocument();
+  expect(
+    await screen.findByText('The analysis came back without a breakdown. Try again.')
+  ).toBeInTheDocument();
   expect(API.analyzeRotation).toHaveBeenCalledWith({
     reportCode: 'ReportC',
     fightId: 3,
@@ -188,9 +197,10 @@ it('resolves linked actors by explicit ID, applies query filters, and falls back
     parsePercentile: 88,
     itemLevel: 515,
     autoResolveParsePercentile: true,
-    eventLimit: 5000
+    eventLimit: 5000,
+    includeBreakdown: true,
+    edition: 'retail'
   });
-  expect(WorldDataApi.getSpell).toHaveBeenCalledWith(901, 'retail');
 });
 
 it('skips auto lookup without a report code and reports an unresolved linked player', async () => {
@@ -211,140 +221,81 @@ it('skips auto lookup without a report code and reports an unresolved linked pla
   expect(warning).toHaveBeenCalled();
 });
 
-it('handles API analysis failures and empty ability summaries', async () => {
-  window.history.replaceState({}, '', '/');
+it('reports analysis failures and clears the previous result', async () => {
   lookup([{ id: 8, name: 'Alice' }]);
-  render(RotationAnalyzerPage);
-  await fireEvent.input(screen.getByPlaceholderText('e.g. abcDEF123xyz'), {
-    target: { value: 'ReportE' }
-  });
-  await fireEvent.click(screen.getByRole('button', { name: 'Lookup Report' }));
-  await screen.findByLabelText('Player');
-
   vi.mocked(API.analyzeRotation).mockResolvedValueOnce({
-    verdict: 'No abilities',
-    abilitySummary: []
+    playerName: 'Alice',
+    roleHint: 'dps',
+    specHint: 'Hunter',
+    fightName: 'Boss',
+    fightDurationSeconds: 60,
+    breakdown: breakdownFixture()
   });
+  render(RotationAnalyzerPage);
+  expect(await screen.findByRole('heading', { name: 'Alice' })).toBeInTheDocument();
+
+  vi.mocked(API.analyzeRotation).mockRejectedValueOnce(new Error('Warcraft Logs is down'));
   await fireEvent.click(screen.getByRole('button', { name: 'Analyze Rotation' }));
-  expect(await screen.findByRole('heading', { name: 'Result: No abilities' })).toBeInTheDocument();
-  expect(WorldDataApi.getSpell).not.toHaveBeenCalled();
+  expect(await screen.findByText('Warcraft Logs is down')).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Alice' })).not.toBeInTheDocument();
 
   vi.mocked(API.analyzeRotation).mockRejectedValueOnce('failed');
   await fireEvent.click(screen.getByRole('button', { name: 'Analyze Rotation' }));
   expect(await screen.findByText('Failed to analyze rotation')).toBeInTheDocument();
 });
 
-it('renders phase-aware rotation summaries with per-phase cooldown windows', async () => {
-  window.history.replaceState({}, '', '/');
+it('uses the edition the log was recorded in, not the one selected in the app', async () => {
   lookup([{ id: 8, name: 'Alice' }]);
-  render(RotationAnalyzerPage);
-  await fireEvent.input(screen.getByPlaceholderText('e.g. abcDEF123xyz'), {
-    target: { value: 'ReportF' }
-  });
-  await fireEvent.click(screen.getByRole('button', { name: 'Lookup Report' }));
-  await screen.findByLabelText('Player');
-
-  vi.mocked(API.analyzeRotation).mockResolvedValueOnce({
-    verdict: 'optimal',
-    score: 88,
+  vi.mocked(API.analyzeRotation).mockResolvedValue({
     playerName: 'Alice',
     roleHint: 'dps',
-    specHint: 'Paladin',
+    specHint: 'Hunter',
     fightName: 'Boss',
-    castsPerMinute: 35,
-    notes: ['Phase-aware rotation summary generated across 2 phases.'],
-    abilitySummary: [],
-    damageSummary: [
-      {
-        spellId: 31884,
-        ability: 'Spell:31884',
-        totalDamage: 125000,
-        hitCount: 2,
-        sharePercent: 18.4
-      }
-    ],
-    phaseSummaries: [
-      {
-        phaseId: 1,
-        startSeconds: 0,
-        endSeconds: 40,
-        durationSeconds: 40,
-        castCount: 25,
-        castsPerMinute: 37.5,
-        rotationPattern: 'spell #20271 → spell #20375 → wait → spell #35395',
-        topAbilities: [{ spellId: 20271, castCount: 8, sharePercent: 32 }],
-        cooldownSpellIds: [31884]
-      },
-      {
-        phaseId: 2,
-        startSeconds: 40,
-        endSeconds: 80,
-        durationSeconds: 40,
-        castCount: 20,
-        castsPerMinute: 30,
-        rotationPattern: 'spell #20271 → spell #20375 → spell #31892',
-        topAbilities: [{ spellId: 31892, castCount: 10, sharePercent: 50 }],
-        cooldownSpellIds: []
-      }
-    ]
-  });
-  vi.mocked(WorldDataApi.getSpell).mockResolvedValue({
-    id: 31884,
-    name: 'Avenging Wrath',
-    icon: 'spell_holy_avenginewrath',
-    type: ''
+    fightDurationSeconds: 60,
+    breakdown: breakdownFixture() // recorded in Forever
   });
 
-  await fireEvent.click(screen.getByRole('button', { name: 'Analyze Rotation' }));
-  expect(await screen.findByText('Phase-aware Rotation')).toBeInTheDocument();
-  expect(screen.getByText('P1')).toBeInTheDocument();
-  expect(screen.getByText('P2')).toBeInTheDocument();
-  expect(screen.getByText('spell #20271 → spell #20375 → wait → spell #35395')).toBeInTheDocument();
-  expect(screen.getByText('None detected')).toBeInTheDocument();
-  expect(screen.getByText('Top Damage Contribution')).toBeInTheDocument();
-  expect(screen.getAllByText(/#31884/).length).toBeGreaterThan(0);
+  render(RotationAnalyzerPage, { edition: 'era' });
+
+  expect(await screen.findByRole('link', { name: 'Warcraft Logs' })).toHaveAttribute(
+    'href',
+    expect.stringMatching(/^https:\/\/forever\.warcraftlogs\.com\//)
+  );
+  await fireEvent.click(screen.getByRole('tab', { name: 'Abilities' }));
+  for (const link of screen
+    .getAllByRole('link')
+    .filter((a) => a.getAttribute('href')?.includes('wowhead'))) {
+    expect(link.getAttribute('href')).toMatch(/^https:\/\/www\.wowhead\.com\/forever\//);
+  }
 });
 
-it('renders tank throughput labels and metadata-backed spell rows without extra lookups', async () => {
+it('looks the report up on Enter and gives fights without a portrait the skull icon', async () => {
   window.history.replaceState({}, '', '/');
-  lookup([{ id: 8, name: 'Alice' }]);
-  render(RotationAnalyzerPage);
-  await fireEvent.input(screen.getByPlaceholderText('e.g. abcDEF123xyz'), {
-    target: { value: 'ReportG' }
-  });
-  await fireEvent.click(screen.getByRole('button', { name: 'Lookup Report' }));
-  await screen.findByLabelText('Player');
-
-  vi.mocked(API.analyzeRotation).mockResolvedValueOnce({
-    verdict: 'Tank check',
-    score: 75,
-    playerName: 'Alice',
-    roleHint: 'tank',
-    specHint: 'Protection',
-    fightName: 'Boss',
-    castsPerMinute: 9,
-    abilitySummary: [{ spellId: 20484, castCount: 3, sharePercent: 100 }],
-    spellMetadata: [{ spellId: 20484, name: 'Rebirth', icon: 'spell_nature_reincarnation' }],
-    phaseSummaries: [
-      {
-        phaseId: 1,
-        startSeconds: 0,
-        endSeconds: 30,
-        durationSeconds: 30,
-        castCount: 3,
-        castsPerMinute: 6,
-        topAbilities: [{ spellId: 20484, castCount: 3, sharePercent: 100 }],
-        topDamageAbilities: [{ spellId: 20484, totalDamage: 0, hitCount: 0, sharePercent: 0 }],
-        cooldownSpellIds: [20484]
+  vi.mocked(API.lookupReport).mockResolvedValue({
+    reportData: {
+      report: {
+        fights: [{ id: 2, name: 'Onyxian Warder' }],
+        masterData: { actors: [{ id: 8, name: 'Alice', subType: 'Hunter' }] }
       }
-    ]
+    }
   });
+  render(RotationAnalyzerPage, { edition: 'forever' });
+  await fireEvent.input(screen.getByPlaceholderText('e.g. abcDEF123xyz'), {
+    target: { value: 'ReportC' }
+  });
+  await fireEvent.submit(screen.getByRole('form', { name: 'Report, fight and player' }));
+  expect(API.lookupReport).toHaveBeenCalledWith('ReportC');
 
-  await fireEvent.click(screen.getByRole('button', { name: 'Analyze Rotation' }));
-  expect(
-    await screen.findByRole('heading', { name: 'Top Damage Contribution' })
-  ).toBeInTheDocument();
-  expect(screen.getByText('Top damage:')).toBeInTheDocument();
-  expect(screen.getAllByText('Rebirth (#20484)').length).toBeGreaterThan(0);
-  expect(WorldDataApi.getSpell).not.toHaveBeenCalled();
+  const fight = await screen.findByRole('button', { name: 'Fight' });
+  expect(fight.querySelector('img')).toBeNull();
+  expect(fight.querySelector('svg')).not.toBeNull();
+  // the lookup button steps back once a report is loaded; analyzing is the next step
+  expect(screen.getByRole('button', { name: 'Lookup Report' })).toHaveAttribute(
+    'data-tone',
+    'secondary'
+  );
+  expect(screen.getByRole('button', { name: 'Analyze Rotation' })).toHaveAttribute(
+    'data-tone',
+    'primary'
+  );
 });

@@ -80,6 +80,25 @@ public sealed class WarcraftLogsHandlerTests : IDisposable
         Assert.Equal("Player", analysis.PlayerName);
         Assert.Equal("healer", analysis.RoleHint);
         Assert.Empty(analysis.RotationTimeline);
+        Assert.Null(analysis.Breakdown);
+    }
+
+    [Fact]
+    public async Task AnalysisReturnsTheBreakdownWhenRequested()
+    {
+        const string empty = """{"data":{"reportData":{"report":{"events":{"data":[]}}}}}""";
+        using var handler = new QueueHandler("""
+            {"data":{"reportData":{"report":{"fights":[{"id":1,"name":"Boss","startTime":0,"endTime":60000}],
+            "masterData":{"actors":[{"id":7,"name":"Player","subType":"Holy"}]}}}}}
+            """, empty, empty, empty, empty, empty, empty, empty, empty, empty, empty);
+
+        var response = HttpResultAssertions.Status(200, await Handlers(handler).Analyze.Handle(
+            new() { ReportCode = "abc", FightId = 1, SourceId = 7, IncludeBreakdown = true }));
+
+        var analysis = Assert.IsType<RotationAnalysisResponse>(response.Value);
+        Assert.NotNull(analysis.Breakdown);
+        Assert.Equal(12, analysis.Breakdown.Throughput.Count);
+        Assert.Equal(11, handler.GraphQlRequests);
     }
 
     [Fact]

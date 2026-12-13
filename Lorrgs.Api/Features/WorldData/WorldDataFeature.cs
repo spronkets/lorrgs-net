@@ -3,6 +3,8 @@ using Lorrgs.Api.Features.WorldData.GetBosses;
 using Lorrgs.Api.Features.WorldData.GetBossSpells;
 using Lorrgs.Api.Features.WorldData.GetClasses;
 using Lorrgs.Api.Features.WorldData.GetClassSpecs;
+using Lorrgs.Api.Features.WorldData.GetGameData;
+using Lorrgs.Api.Features.WorldData.GetTalentTree;
 using Lorrgs.Api.Features.WorldData.GetRoles;
 using Lorrgs.Api.Features.WorldData.GetRoleSpecs;
 using Lorrgs.Api.Features.WorldData.GetSeason;
@@ -44,6 +46,8 @@ public static class WorldDataFeature
         group.MapGetBossSpells();
         group.MapGetClasses();
         group.MapGetClassSpecs();
+        group.MapGetGameData();
+        group.MapGetTalentTree();
         group.MapGetRoles();
         group.MapGetRoleSpecs();
         group.MapGetSeason();

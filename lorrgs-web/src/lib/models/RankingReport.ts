@@ -14,6 +14,13 @@ export type RankingReport = {
   duration: number;
   durationDisplay?: string;
   startTime: string;
+  /** Mythic+ runs: keystone level, affix ids, timer medal and score. */
+  mythicPlus?: {
+    keystoneLevel: number;
+    affixes: number[];
+    medal: string | null;
+    score: number | null;
+  } | null;
   fights?: RankingFight[];
   players?: RankingPlayer[];
   timeline?: ReportTimeline | null;

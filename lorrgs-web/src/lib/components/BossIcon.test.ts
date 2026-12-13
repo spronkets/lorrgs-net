@@ -123,24 +123,41 @@ describe('BossIcon', () => {
     });
   });
 
-  it('uses the generic icon for unknown bosses, hides failed images, and recovers on source changes', async () => {
+  it('draws a skull for unknown bosses, hides failed images, and recovers on source changes', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { container, rerender } = render(BossIcon, { slug: 'unknown' });
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('.boss-fallback-icon svg')).not.toBeNull();
+    // Wowhead's generic boss image passed as the icon is no portrait either
+    await rerender({ slug: 'unknown', iconName: 'https://wow.zamimg.com/images/icons/boss.gif' });
+    expect(container.querySelector('img')).toBeNull();
+    // asked for, Wowhead's generic image stays
+    await rerender({ slug: 'unknown', iconName: null, fallback: 'wowhead' });
     expect(container.querySelector('img')).toHaveAttribute(
       'src',
       'https://wow.zamimg.com/images/icons/boss.gif'
     );
-    await rerender({ slug: 'unknown', iconName: 'missing' });
+    await rerender({ slug: 'unknown', iconName: 'missing', fallback: 'skull' });
     await fireEvent.error(container.querySelector('img')!);
     expect(error).toHaveBeenCalledWith('Unable to load boss icon', {
       src: 'https://wow.zamimg.com/images/wow/icons/medium/missing.jpg'
     });
-    expect(container.querySelector('.boss-portrait')).toBeNull();
+    // an image that fails to load gives way to the skull
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('.boss-fallback-portrait')).not.toBeNull();
     await rerender({ slug: 'supremus', iconName: null });
     expect(container.querySelector('img')).toHaveAttribute(
       'src',
       'https://wow.zamimg.com/images/wow/journal/ui-ej-boss-supremus.png'
     );
     error.mockRestore();
+  });
+
+  it('shows WoW Forever bosses by their model renders', () => {
+    const { container } = render(BossIcon, { slug: 'khalith-the-dreadspinner' });
+    expect(container.querySelector('img')).toHaveAttribute(
+      'src',
+      'https://wow.zamimg.com/modelviewer/classicplus/webthumbs/npc/26/144154.webp'
+    );
   });
 });

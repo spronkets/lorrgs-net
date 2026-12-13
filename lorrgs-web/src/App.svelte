@@ -22,6 +22,7 @@
   import type { WorldDataSnapshot } from './lib/models/WorldDataSnapshot';
   import type { RaidCatalog } from './lib/models/RaidCatalog';
   import { MANUAL_REPORT_QUERY_KEYS } from './lib/manualReports';
+  import { assetUrl } from './lib/assetUrl';
 
   let currentPage = 'home';
   let worldData: Required<WorldDataSnapshot> = {
@@ -210,6 +211,7 @@
         onclick={() => (currentPage = 'home')}
         aria-label="LorrgsNET home"
       >
+        <img class="brand-logo" src={assetUrl('favicon.svg')} alt="" width="28" height="28" />
         LorrgsNET
       </button>
       <button
@@ -361,7 +363,7 @@
   :global(body) {
     margin: 0;
     padding: 0;
-    color: #132032;
+    color: #1c1332;
   }
 
   :global(html) {
@@ -377,21 +379,20 @@
     @include classes.text-theme;
 
     --app-bg:
-      radial-gradient(circle at 8% 10%, rgba(248, 232, 197, 0.24), transparent 42%),
-      radial-gradient(circle at 88% 0%, rgba(72, 173, 167, 0.22), transparent 34%),
-      linear-gradient(160deg, #eef3f8 0%, #dde8f2 47%, #d3e2ed 100%);
+      radial-gradient(ellipse at 0% 0%, rgba(106, 62, 232, 0.07), transparent 45%),
+      linear-gradient(180deg, #f6f6f8 0%, #efeef2 100%);
     --header-bg: rgba(255, 255, 255, 0.82);
-    --header-line: rgba(43, 78, 110, 0.18);
-    --title-color: #102334;
-    --subtitle-color: #3e607f;
-    --eyebrow-color: #317f7a;
-    --nav-bg: rgba(245, 249, 252, 0.78);
-    --nav-line: #b6ccdc;
-    --nav-text: #224360;
+    --header-line: rgba(63, 43, 110, 0.18);
+    --title-color: #1b1034;
+    --subtitle-color: #523e7f;
+    --eyebrow-color: #82610f;
+    --nav-bg: rgba(247, 245, 252, 0.78);
+    --nav-line: #c1b6dc;
+    --nav-text: #352260;
     --nav-hover-bg: #ffffff;
-    --nav-hover-line: #6b99b9;
-    --main-text: #132032;
-    --loading-color: #4b6d88;
+    --nav-hover-line: #826bb9;
+    --main-text: #1c1332;
+    --loading-color: #5d4b88;
 
     display: flex;
     flex-direction: column;
@@ -406,21 +407,20 @@
     @include classes.text-theme-dark;
 
     --app-bg:
-      radial-gradient(circle at 10% 8%, rgba(96, 72, 34, 0.24), transparent 40%),
-      radial-gradient(circle at 90% 0%, rgba(27, 114, 118, 0.24), transparent 35%),
-      linear-gradient(165deg, #08121f 0%, #0e1a2d 45%, #122439 100%);
-    --header-bg: rgba(12, 24, 38, 0.82);
-    --header-line: rgba(120, 161, 194, 0.24);
-    --title-color: #e7f5ff;
-    --subtitle-color: #9fc2de;
-    --eyebrow-color: #6ec8c2;
-    --nav-bg: rgba(22, 39, 57, 0.88);
-    --nav-line: #456684;
-    --nav-text: #c4dff5;
-    --nav-hover-bg: #18334d;
-    --nav-hover-line: #76a0c5;
-    --main-text: #dceeff;
-    --loading-color: #9fc2de;
+      radial-gradient(ellipse at 0% 0%, rgba(106, 62, 232, 0.12), transparent 45%),
+      linear-gradient(180deg, #131218 0%, #17161c 100%);
+    --header-bg: rgba(20, 12, 38, 0.82);
+    --header-line: rgba(142, 120, 194, 0.24);
+    --title-color: #ffffff;
+    --subtitle-color: #c9c7d1;
+    --eyebrow-color: #e1b755;
+    --nav-bg: rgba(33, 22, 57, 0.88);
+    --nav-line: #584584;
+    --nav-text: #ffffff;
+    --nav-hover-bg: #2f293c;
+    --nav-hover-line: #8e76c5;
+    --main-text: #ffffff;
+    --loading-color: #c9c7d1;
   }
 
   .app-header {
@@ -434,6 +434,9 @@
   }
 
   :global(.brand-toggle.app-button) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     margin: 0;
     padding: 0;
     border: none;
@@ -449,21 +452,21 @@
   }
 
   :global(.brand-toggle.app-button:hover) {
-    color: #2a8e8f;
+    color: #82610f;
   }
 
   :global(.brand-toggle.app-button:focus-visible) {
-    outline: 2px solid #2a8e8f;
+    outline: 2px solid #6a3ee8;
     outline-offset: 3px;
     border-radius: 0.35rem;
   }
 
   .app.theme-dark :global(.brand-toggle.app-button:hover) {
-    color: #8bddd6;
+    color: #e9c97f;
   }
 
   .app.theme-dark :global(.brand-toggle.app-button:focus-visible) {
-    outline-color: #8bddd6;
+    outline-color: #e9c97f;
   }
 
   .app-nav {
@@ -558,10 +561,10 @@
   .app-nav :global(button.active.app-button),
   .tools-menu summary.active,
   .tools-menu[open] summary {
-    background: linear-gradient(135deg, #1c6f7e, #2a8e8f);
-    border-color: #1a6a77;
-    color: #effaf9;
-    box-shadow: 0 8px 18px rgba(26, 106, 119, 0.23);
+    background: linear-gradient(135deg, #6a3ee8, #3d1fa8);
+    border-color: #3d1fa8;
+    color: #ffffff;
+    box-shadow: 0 8px 18px rgba(61, 31, 168, 0.25);
   }
 
   .app-main {

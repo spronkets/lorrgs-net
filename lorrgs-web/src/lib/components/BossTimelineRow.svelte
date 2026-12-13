@@ -46,6 +46,8 @@
     magnifier?: TimelineMagnification | null;
     bossSlug?: string;
     bossIconName?: string;
+    /** Catalog name, shown until the boss events name the fight. */
+    bossName?: string;
     onloaded?: (_timeline: BossTimeline) => void;
   };
   let {
@@ -68,6 +70,7 @@
     magnifier = $bindable(null),
     bossSlug = '',
     bossIconName,
+    bossName,
     onloaded
   }: Props = $props();
   let timeline = $state<BossTimeline | null>(null);
@@ -339,7 +342,7 @@
   <div class="identity">
     <div class="boss-heading" title="Boss abilities and phases from the selected reference report.">
       <BossIcon slug={bossSlug} iconName={bossIconName} size={24} />
-      <span>{timeline?.name || report.fights?.[0]?.name || 'Boss'}</span>
+      <span>{timeline?.name || bossName || report.fights?.[0]?.name || 'Boss'}</span>
     </div>
     {#if timeline && !timeline.isComplete}
       <div class="identity-warning">
@@ -410,7 +413,7 @@
   }
   .boss-row.expandable {
     border-bottom-style: dotted;
-    border-bottom-color: color-mix(in srgb, #ffffff 38%, var(--line));
+    border-bottom-color: color-mix(in srgb, var(--timeline-divider-tint) 38%, var(--line));
   }
   @media (max-width: 600px) {
     .boss-row {
@@ -568,7 +571,7 @@
   }
   :global(.boss-event.death.boss-timeline-row-button) {
     height: 34px;
-    background: #ff6969;
+    background: var(--timeline-boss-death);
   }
   .cast-window {
     position: absolute;

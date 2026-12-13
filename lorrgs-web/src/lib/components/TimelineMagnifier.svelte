@@ -509,7 +509,7 @@
     color: var(--muted);
   }
   .mana-cost {
-    color: #69aaff;
+    color: #9669ff;
   }
   .mana-loss {
     color: #d9ad69;
@@ -591,8 +591,8 @@
     height: 22px;
   }
   .mana-event {
-    color: #79b4ff;
-    background: #79b4ff;
+    color: #a179ff;
+    background: #a179ff;
     height: 22px;
   }
   .magnified-event.healing,

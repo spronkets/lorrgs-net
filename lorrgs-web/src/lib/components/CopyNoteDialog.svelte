@@ -217,10 +217,10 @@
     overflow: auto;
     box-sizing: border-box;
     padding: 18px;
-    border: 1px solid var(--line, #bdc9d4);
+    border: 1px solid var(--line, #c4bdd4);
     border-radius: 6px;
-    color: var(--text, #182c40);
-    background: var(--panel, #f4f6f8);
+    color: var(--text, #241840);
+    background: var(--panel, #f6f5f7);
     box-shadow: 0 16px 60px #0006;
   }
   dialog::backdrop {
@@ -239,7 +239,7 @@
   }
   .source,
   .hint {
-    color: var(--muted, #536477);
+    color: var(--muted, #5e5377);
     font-size: 12px;
   }
   .options {
